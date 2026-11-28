@@ -199,6 +199,7 @@ class LosslessTest {
             """.trimIndent(),
         )
         assertEquals("Door", f.m.context)
+        assertEquals("P «protocol»", Labels.title(f.m))
         assertFalse(Tools.allowed(f.m, "shallowHistory"))
         assertFalse(Tools.allowed(f.m, "deepHistory"))
         assertTrue(Tools.allowed(f.m, "choice"))
@@ -215,6 +216,28 @@ class LosslessTest {
         // A new machine of either kind.
         assertTrue(TestFiles.write(FsmModel.createDefault("Door", MachineKind.Protocol)).model.contains("\"type\": \"protocol\""))
         assertTrue(TestFiles.write(FsmModel.createDefault("Door")).model.contains("\"type\": \"behavioral\""))
+    }
+
+    @Test
+    fun takesElseOnTheBranchesOfAnExitPoint() {
+        val f = Fixture(
+            """
+            { "version": 1, "name": "M", "type": "behavioral", "initial": { "target": "S" }, "elements": [
+                { "name": "S", "type": "state", "initial": { "target": "A" },
+                  "points": [ { "name": "out", "type": "exitPoint", "transitions": [
+                    { "type": "external", "guard": "ok()", "target": "B" },
+                    { "type": "external", "target": "C" } ] } ],
+                  "elements": [ { "name": "A", "type": "state", "transitions": [ { "type": "external", "trigger": "go", "target": "S.out" } ] } ] },
+                { "name": "B", "type": "state" },
+                { "name": "C", "type": "state" }
+              ] }
+            """.trimIndent(),
+        )
+        assertEquals("M", Labels.title(f.m))
+        val branch = f.leaving(f.of(VertexType.ExitPoint))[1]
+        assertNull(f.s.applyLabel(branch, "[else]"))
+        assertEquals("else", branch.guard)
+        assertEquals("This exit point already has an [else] branch.", f.s.applyLabel(f.leaving(f.of(VertexType.ExitPoint))[0], "[else]"))
     }
 
     @Test

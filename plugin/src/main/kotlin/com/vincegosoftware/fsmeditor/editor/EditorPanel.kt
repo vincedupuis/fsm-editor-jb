@@ -906,7 +906,7 @@ class EditorPanel(private val host: EditorHost) : JPanel(BorderLayout()) {
 
     private fun updateTitle() {
         val m = session?.model ?: return
-        title.text = (if (m.kind == MachineKind.Protocol) "{protocol} " else "") + m.name.ifEmpty { "State machine" }
+        title.text = Labels.title(m)
     }
 
     private fun updateZoomLabel() {

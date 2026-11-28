@@ -30,7 +30,7 @@ FSM Editor and the state machines of UML 2.5.1 (OMG formal/17-12-05, chapter 14 
 - External, local and internal transitions (14.2.3.8.1)
 - Transitions with several triggers, a guard (conditions combined with `!`, `&&`, `||`) and an effect (action) (14.2.3.8)
 - State tests in guards (`in(S)`) (14.2.3.8.3)
-- `else` on the branches of a choice or junction (14.2.3.7)
+- `else` on the branches of a choice, junction, exit point or exit reference (14.2.3.7)
 - Completion transitions (14.2.3.8.3)
 - Relative time events (13.3.3.4)
 - Any-receive events (`all`) (13.3.3.2)
@@ -49,6 +49,10 @@ UML allows any `Behavior`, in any language. Here a behavior is argument-less cal
 ### Guards and constraints (7.6, 14.2.3.8)
 
 UML allows any Boolean `ValueSpecification`. Here they are argument-less calls combined with `!`, `&&`, `||` and parentheses. As in UML, the calls must have no side effects (14.5.11.6): they may be evaluated without their transition firing.
+
+### State tests (14.2.3.8.3)
+
+UML lets a guard test the states of the current machine, or of another reachable object, by name or by a qualified path. Here `in(S)` tests a state of the same machine, by its name, unique in the machine: a submachine state, but not the states of its submachine.
 
 ### Signal and call events (13.3.3.2)
 
@@ -78,15 +82,19 @@ Names are unique in the whole machine, except entry and exit points, whose names
 
 ### Initial and history pseudostates (14.2.3.7, 14.2.4.6)
 
-UML allows them to be named, and, in a classifier behavior, the initial transition to be labeled with the event that creates the object. Here they have no name, the initial transition isn't labeled with an event, a history's default transition has no guard, and a transition can't target an initial pseudostate. UML's constraint allows an initial pseudostate without a transition; here it needs exactly one.
+UML allows them to be named, and, in a classifier behavior, the initial transition to be labeled with the event that creates the object. Here they have no name, the initial transition isn't labeled with an event, a history's default transition has no guard, and a transition can't target an initial pseudostate. UML allows an initial pseudostate without a transition; here it needs exactly one.
 
 ### Choices and junctions (14.2.3.7, 14.2.3.8.3)
 
-UML treats a branch without a guard as always true, and makes a choice ill formed when no guard is true, only recommending an `else` branch. Here a branch without a guard is an error when there are other branches, and a choice needs an `[else]` branch. A junction without `[else]` follows UML: when no guard is true, the transition doesn't fire. In a protocol state machine, preconditions take the place of guards.
+UML treats a branch without a guard as always true, and makes a choice ill formed when no guard is true, only recommending an `else` branch. Here a branch without a guard is an error when there are other branches. Branches tested after the source state was left need an `[else]`, unless one has no guard: after a choice, and after an exit reference. Elsewhere, when no guard is true, the transition doesn't fire, as in UML. In a protocol state machine, preconditions take the place of guards.
 
 ### Transitions leaving an entry point (14.2.3.4.7, 14.2.3.7)
 
 UML lets them have guards, which must evaluate to true for the model to be well formed. Here they are all taken, as a fork's are: they have no guard (no precondition, in a protocol state machine).
+
+### Unreachable elements (14.2.3.4.5, 14.2.3.5)
+
+UML allows a state that can never be entered, an entry point of the machine without an outgoing transition, and an entry reference without an incoming transition. Here they are errors.
 
 ### Context (14.2.3.1)
 
@@ -112,7 +120,7 @@ UML leaves undefined which of two conflicting transitions of the same state fire
 
 ### One event in several orthogonal regions (14.2.3.9.1)
 
-UML leaves undefined the order of the transitions an event fires in orthogonal regions. Here they fire in the order of their regions: top to bottom, or left to right. When two of them leave the same state, only the first in that order fires; without guards, that is an error.
+UML leaves undefined the order of the transitions an event fires in orthogonal regions. Here they fire in the order of their regions: top to bottom, or left to right. Their guards are all evaluated before any of them fires. When two of them leave the same state, only the first in that order fires; without guards, that is an error.
 
 ### Simultaneous completion events (14.2.3.8.3)
 
@@ -136,7 +144,7 @@ UML executes the effects of a fork's branches, at least conceptually, concurrent
 
 ### Joins (14.2.3.7, 14.2.3.8.4)
 
-UML forbids triggers on the transitions entering a join without saying what makes them fire. Here a join fires when all its source states have completed.
+UML forbids triggers on the transitions entering a join, so they are completion transitions, and leaves undefined what becomes of a source state's completion while the others have not completed. Here it waits: the join fires once all its source states have completed.
 
 ### Protocol state machine interpretation (14.4.3.1)
 

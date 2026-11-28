@@ -100,10 +100,10 @@ Beyond the [text syntax](#text-syntax), the validator checks the following. Ever
 - ✕ Initial: a target (an `initial` without one, as a just-dropped initial pseudostate is saved, is an error), exactly one outgoing transition, no guard on it, and no incoming transitions. ✕ A history pseudostate's default transition with an action has a target.
 - ✕ Final state: no outgoing transitions, regions or entry/exit/do behaviors.
 - ✕ Terminate: no outgoing transitions.
-- ✕ History: at most one outgoing (default) transition.
+- ✕ History: at most one outgoing (default) transition, which targets a vertex inside its region.
 - ✕ Fork: exactly one incoming and at least two outgoing transitions, which target states and have no guards (preconditions, in a protocol state machine) or triggers. ✕ The targets are in different orthogonal regions.
 - ✕ Join: at least two incoming transitions, which come from states and have no guards (preconditions, in a protocol state machine) or triggers, and exactly one outgoing transition. ✕ The sources are in different orthogonal regions.
-- ✕ Choice and junction: at least one incoming and one outgoing transition, and at most one `[else]` branch. With several branches, each needs a guard (in a protocol state machine, a precondition). ✕ A choice has an `[else]` branch (unless its only branch has no guard): it is evaluated after its source was left, and with no branch to take the machine would be stuck. A junction without one doesn't fire when no guard holds.
+- ✕ Choice and junction: at least one incoming and one outgoing transition, and at most one `[else]` branch. With several branches, each needs a guard (in a protocol state machine, a precondition). ✕ A choice has an `[else]` branch (unless one of its branches has no guard): it is evaluated after its source was left, and with no branch to take the machine would be stuck. So does a junction or a state's exit point reached after a choice or an exit reference. Elsewhere a junction without one doesn't fire when no guard holds.
 - ✕ Transitions leaving a pseudostate have no triggers.
 - ✕ Junctions, choices, forks, history pseudostates and the entry and exit points of states don't form a cycle of transitions without a state: a compound transition going around it would never end, and UML's compound transitions are acyclic.
 
@@ -112,6 +112,7 @@ Beyond the [text syntax](#text-syntax), the validator checks the following. Ever
 - ✕ Transitions leaving an entry point are local. Transitions leaving a state's entry point stay inside the state, one into each of its regions at most (of the machine's regions, for its own entry points). Transitions leaving a state's exit point leave the state.
 - ✕ Transitions leaving an entry point have no guards (preconditions, in a protocol state machine): all of them are taken.
 - ✕ The machine's own entry points have an outgoing transition. Its exit points have no outgoing transitions. ✕ A state's exit point that transitions enter has an outgoing transition.
+- ✕ The transitions leaving a state's exit point, and those leaving an exit reference, are branches, as a junction's: with several, each needs a guard (in a protocol state machine, a precondition), and at most one is `[else]`. ✕ An exit reference's need an `[else]` branch (unless one has no guard): they are tested once the submachine has left.
 - ✕ An exit point that transitions from several orthogonal regions enter acts as a join: they come from states and have no guards or triggers, and the state is left once all their sources have completed.
 - ✕ A connection point reference is on the border of a submachine state and names an entry or exit point of the referenced machine (by its name), with the matching direction. ✕ Each point is referenced at most once per state.
 - ✕ Entry references only receive transitions, and those come from outside the submachine state. Exit references only have outgoing transitions. ✕ An entry reference has an incoming transition, an exit reference an outgoing one.
@@ -124,13 +125,13 @@ Beyond the [text syntax](#text-syntax), the validator checks the following. Ever
 - ✕ Time triggers are only on transitions leaving a state *(tool)*.
 - The editor offers triggers only on transitions leaving a state and not entering a join, and guards (preconditions, in a protocol state machine) only where they count: not on transitions leaving a fork or an entry point, or entering a join. It draws no transition these rules refuse.
 - ✕ A state doesn't have two transitions on the same trigger without guards (preconditions, in a protocol state machine), nor several completion transitions without guards: which one fires would be arbitrary.
-- ✕ States in orthogonal regions of a state don't both leave it on the same event without guards: only one could fire.
+- ✕ States in orthogonal regions of a state don't both leave it on the same event without guards (`all` takes every event): only one could fire.
 - ✕ A state test `in(<state>)` names a state of the machine.
 
 **Protocol state machines**
 - ✕ States have no entry/exit/do behaviors, and transitions have no actions.
 - ✕ No shallow or deep history pseudostates.
-- ✕ Transitions have no guards: a precondition takes the guard's place, and on a branch of a choice or junction it selects the branch (it can be `else` there only).
+- ✕ Transitions have no guards: a precondition takes the guard's place, and on a branch (of a choice, a junction, a state's exit point or an exit reference) it selects the branch (it can be `else` there only).
 - ✕ A behavioral machine's transitions have no preconditions or postconditions.
 - The editor doesn't offer what a protocol state machine can't have: history pseudostates, entry/exit/do behaviors, guards and actions. A machine's kind is chosen when it is created; the `type` of its model file changes it, and then what the other kind can't have is reported.
 

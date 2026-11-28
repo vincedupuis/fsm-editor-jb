@@ -803,16 +803,17 @@ class DiagramSession(model: FsmModel) {
         fun noGuard(model: FsmModel) =
             "A transition leaving a fork or an entry point, or entering a join, cannot have a ${if (model.kind == MachineKind.Protocol) "precondition" else "guard"}."
 
-        private const val ELSE_ONLY = "[else] is only allowed on transitions leaving a choice or junction."
+        private const val ELSE_ONLY = "[else] is only allowed on the branches of a choice, junction, exit point or exit reference."
 
         /** A comment's anchor to the state machine itself (which has no id of its own). */
         const val MACHINE_ANCHOR = ""
 
-        /** Does another branch of choice or junction [s] than [t] have [else] (its guard, or in a protocol machine its precondition)? */
+        /** Does another branch of [s] (a choice, junction, exit point or exit reference) than [t] have [else] (its guard, or in a protocol machine its precondition)? */
         fun elseTaken(model: FsmModel, s: Vertex?, t: Transition): Boolean =
             s != null && model.transitions.any { it !== t && it.source == s.id && (if (model.kind == MachineKind.Protocol) it.precondition else it.guard).trim() == "else" }
 
-        fun elseTakenMessage(s: Vertex) = "This ${s.type.title.lowercase()} already has an [else] branch."
+        fun elseTakenMessage(s: Vertex) =
+            "This ${if (s.type == VertexType.ConnectionPointRef) "exit reference" else s.type.title.lowercase()} already has an [else] branch."
 
         /** Space kept between a region's border and the elements in it. */
         const val FIT_MARGIN = 10.0
