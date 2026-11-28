@@ -82,4 +82,21 @@ class CommonTest {
         assertTrue(jar != null && jar.isFile && jar.name.endsWith(".jar"), "$jar")
         assertEquals(null, Common.jarOf(CommonTest::class.java))
     }
+
+    @Test
+    fun submachineSummariesTellWhatEnteringThemLeadsToAtOnce() {
+        // Leaves leaves at once through its exit point; Again enters it again from there, forever.
+        val leaves = """{ "version": 1, "name": "Leaves", "type": "behavioral", "points": [{ "name": "out", "type": "exitPoint" }], "initial": { "target": "Q" }, "elements": [{ "name": "Q", "type": "state", "transitions": [{ "type": "external", "target": "Leaves.out" }] }] }"""
+        val again = """{ "version": 1, "name": "Again", "type": "behavioral", "initial": { "target": "S" }, "elements": [{ "name": "S", "type": "state", "submachine": "Leaves.fsm", "points": [{ "name": "out", "type": "exitPoint", "transitions": [{ "type": "external", "target": "S" }] }] }] }"""
+        val summary = MachineSummary.tryRead(leaves)!!
+        assertFalse(summary.atOnce.default.finishes)
+        assertEquals(listOf("out"), summary.atOnce.default.exits)
+        val model = Load.loadModel(again)
+        val info = SubmachineResolver.resolve("/m/Again.fsm", model, emptyList(), { summary }, { it })
+        val issues = Validation.validate(model, info)
+        assertEquals(
+            listOf("Completion transitions form a cycle: 'S' -> 'S'. The machine would take them forever, without waiting for an event."),
+            issues.map { it.message },
+        )
+    }
 }

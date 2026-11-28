@@ -27,6 +27,7 @@ object Validation {
                 "found" to i.found.toString(),
                 "name" to Common.str(i.name),
                 "defaultEntry" to i.defaultEntry.toString(),
+                "atOnce" to atOnceJson(i.atOnce),
                 "points" to i.points.joinToString(",", "[", "]") { p ->
                     Common.args("id" to Common.str(p.id), "name" to Common.str(p.name), "kind" to Common.str(if (p.kind == PointKind.Exit) "exit" else "entry"))
                 },
@@ -41,5 +42,24 @@ object Validation {
             }
             Issue(ModelJson.str(it, "id"), severity, ModelJson.str(it, "message"))
         }
+    }
+
+    /**
+     * What entering [model] leads to at once: whether it may finish, and through which exit points it may leave,
+     * without waiting for an event (by default, and through each entry point).
+     */
+    fun atOnceOf(model: FsmModel): MachineAtOnce {
+        val r = Common.call("atOnce", Common.args("model" to ModelJson.write(model))) as Map<*, *>
+        fun one(o: Any?): AtOnce {
+            val d = o as? Map<*, *>
+            return AtOnce(d?.get("finishes") == true, ModelJson.strings(d, "exits"))
+        }
+        val points = (r["points"] as? Map<*, *>).orEmpty().entries.associate { (k, v) -> k as String to one(v) }
+        return MachineAtOnce(one(r["default"]), points)
+    }
+
+    private fun atOnceJson(a: MachineAtOnce): String {
+        fun one(x: AtOnce) = Common.args("finishes" to x.finishes.toString(), "exits" to x.exits.joinToString(",", "[", "]") { Common.str(it) })
+        return Common.args("default" to one(a.default), "points" to a.points.entries.joinToString(",", "{", "}") { (k, v) -> PlainJson.quote(k) + ":" + one(v) })
     }
 }

@@ -387,6 +387,8 @@ class MachineInfo(
     val points: List<ConnectionPointInfo>,
     /** It can be started by default ([FsmModel.hasDefaultEntry]). */
     val defaultEntry: Boolean = true,
+    /** What entering it leads to at once ([Validation.atOnceOf]). */
+    val atOnce: MachineAtOnce = MachineAtOnce(),
 )
 
 /** What is known about a machine referenced by submachine states. */
@@ -397,6 +399,22 @@ class SubmachineInfo(
     val points: List<ConnectionPointInfo> = emptyList(),
     /** It can be started by default ([FsmModel.hasDefaultEntry]). */
     val defaultEntry: Boolean = true,
+    /** What entering it leads to at once ([Validation.atOnceOf]). */
+    val atOnce: MachineAtOnce = MachineAtOnce(),
+)
+
+/** What entering a machine leads to at once, through completion transitions alone, without waiting for an event. */
+data class AtOnce(
+    /** It may finish: every top-level region reaches a final state. */
+    val finishes: Boolean = false,
+    /** The names of its exit points it may leave through. */
+    val exits: List<String> = emptyList(),
+)
+
+/** [AtOnce] for a machine entered by default, and through each of its entry points (by name). */
+data class MachineAtOnce(
+    val default: AtOnce = AtOnce(),
+    val points: Map<String, AtOnce> = emptyMap(),
 )
 
 /** Tree navigation over the flat model. */
