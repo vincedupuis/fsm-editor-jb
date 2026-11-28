@@ -22,18 +22,7 @@ class Issue(
 object Validation {
     /** [submachines]: what is known about the machines referenced by submachine states, keyed by href. */
     fun validate(model: FsmModel, submachines: Map<String, SubmachineInfo> = emptyMap()): List<Issue> {
-        val subs = submachines.entries.joinToString(",", "{", "}") { (href, i) ->
-            PlainJson.quote(href) + ":" + Common.args(
-                "found" to i.found.toString(),
-                "name" to Common.str(i.name),
-                "defaultEntry" to i.defaultEntry.toString(),
-                "atOnce" to atOnceJson(i.atOnce),
-                "points" to i.points.joinToString(",", "[", "]") { p ->
-                    Common.args("id" to Common.str(p.id), "name" to Common.str(p.name), "kind" to Common.str(if (p.kind == PointKind.Exit) "exit" else "entry"))
-                },
-            )
-        }
-        val r = Common.call("validate", Common.args("model" to ModelJson.write(model), "submachines" to subs)) as List<*>
+        val r = Common.call("validate", Common.args("model" to ModelJson.write(model), "submachines" to submachinesJson(submachines))) as List<*>
         return r.filterIsInstance<Map<*, *>>().map {
             val severity = when (ModelJson.str(it, "severity")) {
                 "error" -> Severity.Error
@@ -46,10 +35,11 @@ object Validation {
 
     /**
      * What entering [model] leads to at once: whether it may finish, and through which exit points it may leave,
-     * without waiting for an event (by default, and through each entry point).
+     * without waiting for an event (by default, and through each entry point). Given the summaries of its submachines
+     * (as for [validate]), it sees into them.
      */
-    fun atOnceOf(model: FsmModel): MachineAtOnce {
-        val r = Common.call("atOnce", Common.args("model" to ModelJson.write(model))) as Map<*, *>
+    fun atOnceOf(model: FsmModel, submachines: Map<String, SubmachineInfo> = emptyMap()): MachineAtOnce {
+        val r = Common.call("atOnce", Common.args("model" to ModelJson.write(model), "submachines" to submachinesJson(submachines))) as Map<*, *>
         fun one(o: Any?): AtOnce {
             val d = o as? Map<*, *>
             return AtOnce(d?.get("finishes") == true, ModelJson.strings(d, "exits"))
@@ -57,6 +47,19 @@ object Validation {
         val points = (r["points"] as? Map<*, *>).orEmpty().entries.associate { (k, v) -> k as String to one(v) }
         return MachineAtOnce(one(r["default"]), points)
     }
+
+    private fun submachinesJson(submachines: Map<String, SubmachineInfo>): String =
+        submachines.entries.joinToString(",", "{", "}") { (href, i) ->
+            PlainJson.quote(href) + ":" + Common.args(
+                "found" to i.found.toString(),
+                "name" to Common.str(i.name),
+                "defaultEntry" to i.defaultEntry.toString(),
+                "atOnce" to atOnceJson(i.atOnce),
+                "points" to i.points.joinToString(",", "[", "]") { p ->
+                    Common.args("id" to Common.str(p.id), "name" to Common.str(p.name), "kind" to Common.str(if (p.kind == PointKind.Exit) "exit" else "entry"))
+                },
+            )
+        }
 
     private fun atOnceJson(a: MachineAtOnce): String {
         fun one(x: AtOnce) = Common.args("finishes" to x.finishes.toString(), "exits" to x.exits.joinToString(",", "[", "]") { Common.str(it) })

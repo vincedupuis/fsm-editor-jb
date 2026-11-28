@@ -89,14 +89,37 @@ class CommonTest {
         val leaves = """{ "version": 1, "name": "Leaves", "type": "behavioral", "points": [{ "name": "out", "type": "exitPoint" }], "initial": { "target": "Q" }, "elements": [{ "name": "Q", "type": "state", "transitions": [{ "type": "external", "target": "Leaves.out" }] }] }"""
         val again = """{ "version": 1, "name": "Again", "type": "behavioral", "initial": { "target": "S" }, "elements": [{ "name": "S", "type": "state", "submachine": "Leaves.fsm", "points": [{ "name": "out", "type": "exitPoint", "transitions": [{ "type": "external", "target": "S" }] }] }] }"""
         val summary = MachineSummary.tryRead(leaves)!!
-        assertFalse(summary.atOnce.default.finishes)
-        assertEquals(listOf("out"), summary.atOnce.default.exits)
         val model = Load.loadModel(again)
         val info = SubmachineResolver.resolve("/m/Again.fsm", model, emptyList(), { summary }, { it })
+        assertFalse(info.getValue("Leaves.fsm").atOnce.default.finishes)
+        assertEquals(listOf("out"), info.getValue("Leaves.fsm").atOnce.default.exits)
         val issues = Validation.validate(model, info)
         assertEquals(
             listOf("Completion transitions form a cycle: 'S' -> 'S'. The machine would take them forever, without waiting for an event."),
             issues.map { it.message },
         )
+    }
+
+    @Test
+    fun submachineSummariesSeeIntoTheSubmachinesOfSubmachinesDownToACycleOfThem() {
+        // Wraps leaves at once only because Leaves does; Twice enters Wraps again from there, forever. Loop uses itself.
+        val files = mapOf(
+            "Leaves.fsm" to """{ "version": 1, "name": "Leaves", "type": "behavioral", "points": [{ "name": "out", "type": "exitPoint" }], "initial": { "target": "Q" }, "elements": [{ "name": "Q", "type": "state", "transitions": [{ "type": "external", "target": "Leaves.out" }] }] }""",
+            "Wraps.fsm" to """{ "version": 1, "name": "Wraps", "type": "behavioral", "points": [{ "name": "out", "type": "exitPoint" }], "initial": { "target": "W" }, "elements": [{ "name": "W", "type": "state", "submachine": "Leaves.fsm", "points": [{ "name": "out", "type": "exitPoint", "transitions": [{ "type": "external", "target": "Wraps.out" }] }] }] }""",
+            "Twice.fsm" to """{ "version": 1, "name": "Twice", "type": "behavioral", "initial": { "target": "S" }, "elements": [{ "name": "S", "type": "state", "submachine": "Wraps.fsm", "points": [{ "name": "out", "type": "exitPoint", "transitions": [{ "type": "external", "target": "S" }] }] }] }""",
+            "Loop.fsm" to """{ "version": 1, "name": "Loop", "type": "behavioral", "initial": { "target": "L" }, "elements": [{ "name": "L", "type": "state", "submachine": "Loop.fsm" }] }""",
+        )
+        val find = { _: String, href: String -> files[href]?.let { SubmachineResolver.FoundMachine(href, href, MachineSummary.tryRead(it)!!) } }
+        val twice = Load.loadModel(files.getValue("Twice.fsm"))
+        val info = SubmachineResolver.summaries("Twice.fsm", twice, find)
+        assertEquals(listOf("out"), info.getValue("Wraps.fsm").atOnce.default.exits)
+        assertEquals(
+            listOf("Completion transitions form a cycle: 'S' -> 'S'. The machine would take them forever, without waiting for an event."),
+            Validation.validate(twice, info).map { it.message },
+        )
+        // Its own submachine: not seen into again.
+        val loop = SubmachineResolver.summaries("Loop.fsm", Load.loadModel(files.getValue("Loop.fsm")), find)
+        assertTrue(loop.getValue("Loop.fsm").found)
+        assertEquals(emptyList<String>(), loop.getValue("Loop.fsm").atOnce.default.exits)
     }
 }

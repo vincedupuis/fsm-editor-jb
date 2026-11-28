@@ -387,8 +387,6 @@ class MachineInfo(
     val points: List<ConnectionPointInfo>,
     /** It can be started by default ([FsmModel.hasDefaultEntry]). */
     val defaultEntry: Boolean = true,
-    /** What entering it leads to at once ([Validation.atOnceOf]). */
-    val atOnce: MachineAtOnce = MachineAtOnce(),
 )
 
 /** What is known about a machine referenced by submachine states. */
@@ -399,7 +397,7 @@ class SubmachineInfo(
     val points: List<ConnectionPointInfo> = emptyList(),
     /** It can be started by default ([FsmModel.hasDefaultEntry]). */
     val defaultEntry: Boolean = true,
-    /** What entering it leads to at once ([Validation.atOnceOf]). */
+    /** What entering it leads to at once, seeing into its own submachines ([Validation.atOnceOf]). */
     val atOnce: MachineAtOnce = MachineAtOnce(),
 )
 

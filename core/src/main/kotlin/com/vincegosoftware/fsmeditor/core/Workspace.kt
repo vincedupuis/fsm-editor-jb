@@ -14,11 +14,11 @@ class MachineSummary(
     val name: String,
     val points: List<ConnectionPointInfo>,
     val defaultEntry: Boolean = true,
-    /** What entering it leads to at once ([Validation.atOnceOf]). */
-    val atOnce: MachineAtOnce = MachineAtOnce(),
+    /** The machine, for what entering it leads to at once ([SubmachineResolver.summaries]). */
+    val model: FsmModel = FsmModel(),
 ) {
     companion object {
-        fun of(m: FsmModel) = MachineSummary(m.name, m.machineConnectionPoints(), m.hasDefaultEntry(), Validation.atOnceOf(m))
+        fun of(m: FsmModel) = MachineSummary(m.name, m.machineConnectionPoints(), m.hasDefaultEntry(), m)
 
         /**
          * The summary of a file's text, or null when it isn't a readable state machine. An old file's (XMI) are its
@@ -196,37 +196,67 @@ object SubmachineResolver {
         for (file in candidates) {
             if (Hrefs.samePath(file, documentFile)) continue
             val s = summaryOf(file) ?: continue
-            output.add(MachineInfo(Hrefs.forFile(documentFile, file), s.name, display(file), s.points, s.defaultEntry, s.atOnce))
+            output.add(MachineInfo(Hrefs.forFile(documentFile, file), s.name, display(file), s.points, s.defaultEntry))
         }
         val collator = Collator.getInstance()
         return output.sortedWith { x, y -> collator.compare(x.name, y.name) }
     }
 
-    /** Reads the machines referenced by submachine states (by path), to learn their names and connection points. */
+    /**
+     * Reads the machines referenced by submachine states (by path), to learn their names and connection points, and
+     * what entering them leads to at once (seeing into their own submachines).
+     */
     fun resolve(
         documentFile: String,
         model: FsmModel,
         machines: List<MachineInfo>,
         summaryOf: (String) -> MachineSummary?,
         display: (String) -> String,
+    ): Map<String, SubmachineInfo> =
+        summaries(documentFile, model, { from, href ->
+            val file = try {
+                Hrefs.resolvePath(from, href)
+            } catch (_: InvalidPathException) {
+                // Not a file path (characters a path can't hold): a machine that can't be found.
+                null
+            }
+            val s = file?.let(summaryOf)
+            if (file == null || s == null) {
+                null
+            } else {
+                // Outside the project, or written with a different relative path: shown by its path.
+                val known = if (Hrefs.samePath(from, documentFile)) machines.firstOrNull { it.href == href } else null
+                FoundMachine(file, known?.file ?: display(file), s)
+            }
+        })
+
+    /** A machine found at a submachine state's path; [key] names its file. */
+    class FoundMachine(val key: String, val file: String, val summary: MachineSummary)
+
+    /**
+     * The summaries of the machines [model]'s submachine states reference, for [Validation.validate]: [find] gives the
+     * machine at a path from the file [key] (null: none). Each one's [SubmachineInfo.atOnce] sees into its own
+     * submachines, and theirs, down to a machine already on the way (a cycle of submachines, which validation reports).
+     */
+    fun summaries(
+        key: String,
+        model: FsmModel,
+        find: (String, String) -> FoundMachine?,
+        visiting: List<String> = listOf(key),
     ): Map<String, SubmachineInfo> {
         val info = LinkedHashMap<String, SubmachineInfo>()
         for (href in model.vertices.filter { it.type == VertexType.State && it.submachine.isNotEmpty() }.map { it.submachine }.distinct()) {
-            val known = machines.firstOrNull { it.href == href }
-            if (known != null) {
-                info[href] = SubmachineInfo(true, known.name, known.file, known.points, known.defaultEntry, known.atOnce)
-                continue
-            }
-            // Outside the project, or written with a different relative path.
-            val file = try {
-                Hrefs.resolvePath(documentFile, href)
-            } catch (_: InvalidPathException) {
-                // Not a file path (characters a path can't hold): a machine that can't be found.
+            val m = find(key, href)
+            if (m == null) {
                 info[href] = SubmachineInfo(false)
                 continue
             }
-            val s = summaryOf(file)
-            info[href] = if (s != null) SubmachineInfo(true, s.name, display(file), s.points, s.defaultEntry, s.atOnce) else SubmachineInfo(false)
+            val seen = if (visiting.any { Hrefs.samePath(it, m.key) }) {
+                MachineAtOnce()
+            } else {
+                Validation.atOnceOf(m.summary.model, summaries(m.key, m.summary.model, find, visiting + m.key))
+            }
+            info[href] = SubmachineInfo(true, m.summary.name, m.file, m.summary.points, m.summary.defaultEntry, seen)
         }
         return info
     }
