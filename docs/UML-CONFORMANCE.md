@@ -1,94 +1,174 @@
 # UML Conformance
 
-FSM Editor and the state machines of UML 2.5.1 (OMG formal/17-12-05, chapter 14 "StateMachines").
+FSM Editor and the state machines of UML 2.5.1 (OMG formal/17-12-05, chapter 14 "StateMachines"). Numbers in parentheses are the specification's sections.
 
 - [Supported](#supported)
 - [Different](#different)
+- [Not defined by UML](#not-defined-by-uml)
 - [Not supported](#not-supported)
 
 ## Supported
 
-- Simple, composite and orthogonal states
-- Submachine states and connection point references
-- Entry and exit points, of states and of the state machine
-- Final states
-- Initial pseudostates
-- Shallow history pseudostates
-- Deep history pseudostates
-- Choice pseudostates
-- Junction pseudostates
-- Fork pseudostates
-- Join pseudostates
-- Terminate pseudostates
-- Entry, exit and do behaviors
-- Deferrable events
-- State invariants
-- Stereotypes on states
-- External, local and internal transitions
-- Transitions with several triggers, a guard (conditions combined with `!`, `&&`, `||`) and an effect (action)
-- `else` on the branches of a choice or junction
-- Completion transitions
-- Relative time events
-- Any-receive events (`all`)
-- Protocol state machines, with preconditions and postconditions
-- Comments attached to any element
-- The context of a state machine, by its name
+- Simple, composite and orthogonal states (14.2.3.4.1)
+- State machines with several top-level regions (14.2.3.2)
+- Submachine states and connection point references (14.2.3.4.7, 14.2.3.5)
+- Entry and exit points, of composite states and of the state machine (14.2.3.7, 14.5.9.8)
+- Final states (14.2.3.6)
+- Initial pseudostates (14.2.3.7)
+- Shallow history pseudostates, in composite states (14.2.3.4.4, 14.2.3.7)
+- Deep history pseudostates, in composite states (14.2.3.4.4, 14.2.3.7)
+- Choice pseudostates (14.2.3.7)
+- Junction pseudostates (14.2.3.7)
+- Fork pseudostates (14.2.3.7)
+- Join pseudostates (14.2.3.7)
+- Exit points reached from several orthogonal regions act as a join (14.2.3.7)
+- Terminate pseudostates (14.2.3.7)
+- Entry, exit and doActivity behaviors (14.2.3.4.3)
+- Deferrable events (14.2.3.4.4, 14.2.4.8.6)
+- State invariants, shown in square brackets under the name in a protocol state machine (14.5.9.6, 14.4.4.1)
+- Stereotypes on states (12.3.3.4)
+- External, local and internal transitions (14.2.3.8.1)
+- Transitions with several triggers, a guard (conditions combined with `!`, `&&`, `||`) and an effect (action) (14.2.3.8)
+- State tests in guards (`in(S)`) (14.2.3.8.3)
+- `else` on the branches of a choice or junction (14.2.3.7)
+- Completion transitions (14.2.3.8.3)
+- Relative time events (13.3.3.4)
+- Any-receive events (`all`) (13.3.3.2)
+- Protocol state machines, with preconditions and postconditions, and without history pseudostates, entry, exit and do behaviors, or transition actions (14.4, 14.5.4.5, 14.5.5.6)
+- Comments attached to any element (7.2.3.2)
+- The context of a state machine, by its name (14.2.3.1)
 
 ## Different
 
-### Behaviors
+Some of these restrict what UML allows, so that a valid machine never gets stuck, fails or depends on an arbitrary choice when it runs.
+
+### Behaviors (13.2)
 
 UML allows any `Behavior`, in any language. Here a behavior is argument-less calls separated by `;`, without variables or expressions.
 
-### Guards and constraints
+### Guards and constraints (7.6, 14.2.3.8)
 
-UML allows any `ValueSpecification`. Here they are argument-less calls combined with `!`, `&&`, `||` and parentheses.
+UML allows any Boolean `ValueSpecification`. Here they are argument-less calls combined with `!`, `&&`, `||` and parentheses. As in UML, the calls must have no side effects (14.5.11.6): they may be evaluated without their transition firing.
 
-### Signal and call events
+### Signal and call events (13.3.3.2)
 
-UML distinguishes them. Here both are event names.
+UML distinguishes them. Here both are event names. An event matches only a trigger with its own name: there are no signal types to specialize.
 
-### Time events
+### Time events (13.3.3.4)
 
 UML allows any time expression. Here a relative time event is `after(<number><ms|s|m|h>)`, only on transitions leaving a state.
 
-### Deferrable events
+### Deferrable events (14.2.3.4.4)
 
-UML allows any event to be deferred. Here only named events can be, not time events.
+UML allows any event to be deferred. Here only named events can be, not time events or `all`.
 
-### Stereotypes
+### Stereotypes (12.3.3.4)
 
-UML defines stereotypes in profiles, for any element, with tagged values. Here a state can have one stereotype, which is only a name.
+UML defines stereotypes in profiles, for any metaclass the profile references, with properties (traditionally, tagged values). Here a state can have one stereotype, which is only a name.
 
-### Names
+### Names (7.4.3.2)
 
-UML's names are optional, and unique among the members of a namespace. Here every element and point has a name, and so does every region of a state with several (a single region may have one). Names are unique in the whole machine (a point's, on its owner), can't contain spaces or dots, and contain `*` only as their last character; a point can't be named `initial`, `history` or `deepHistory`. An element left unnamed gets a generated name, ending with `*`, that the diagram doesn't show.
+UML's names are optional, and the members of a namespace must be distinguishable: by their names, or by their metaclasses when they share a name. Here:
 
-### Top-level regions
+- states and pseudostates have a name, except initial and history pseudostates, which have none;
+- the regions of a state with several regions have a name; a single region may have one or not;
+- transitions have no name.
 
-UML allows a state machine to have several. Here the file can hold several, but the editor places new elements in the first one and can't add another.
+Names are unique in the whole machine, except entry and exit points, whose names are unique on their state (or on the machine). Names can't contain spaces or dots; a point can't be named `initial`, `history` or `deepHistory`. An element left unnamed gets a generated name.
 
-### Initial and history pseudostates
+### Initial and history pseudostates (14.2.3.7, 14.2.4.6)
 
-UML allows them to be named, and the top-level initial transition to have a «create» trigger. Here they have no name, the initial transition has no trigger, a history's default transition has only a target and an action, and a transition can't target an initial pseudostate. UML's constraint allows an initial pseudostate without a transition; here it needs exactly one.
+UML allows them to be named, and, in a classifier behavior, the initial transition to be labeled with the event that creates the object. Here they have no name, the initial transition isn't labeled with an event, a history's default transition has no guard, and a transition can't target an initial pseudostate. UML's constraint allows an initial pseudostate without a transition; here it needs exactly one.
 
-### Transitions leaving an entry point
+### Choices and junctions (14.2.3.7, 14.2.3.8.3)
 
-UML lets them have guards. Here they are all taken, as a fork's are: they have no guard (no precondition, in a protocol state machine).
+UML treats a branch without a guard as always true, and makes a choice ill formed when no guard is true, only recommending an `else` branch. Here a branch without a guard is an error when there are other branches, and a choice needs an `[else]` branch. A junction without `[else]` follows UML: when no guard is true, the transition doesn't fire. In a protocol state machine, preconditions take the place of guards.
 
-### Context
+### Transitions leaving an entry point (14.2.3.4.7, 14.2.3.7)
 
-UML's context is a classifier of the model. Here it is only the classifier's name: the machine stands alone, without classes or operations.
+UML lets them have guards, which must evaluate to true for the model to be well formed. Here they are all taken, as a fork's are: they have no guard (no precondition, in a protocol state machine).
+
+### Context (14.2.3.1)
+
+UML's context is a classifier of the model, whose operations and receptions define the machine's triggers, or none, for a stand-alone machine. Here it is only a name: there are no classes or operations behind it, and triggers are event names. A protocol state machine needs one.
+
+### Diagram frame (Annex A, 14.2.4.4.2)
+
+UML lets a diagram have a frame with a heading, or none, implied by the border of the tool's diagram area, and a machine's entry and exit points be on the frame or within the state graph. Here there is no frame, and the machine's entry and exit points are within the state graph.
+
+## Not defined by UML
+
+### Default entry without an initial pseudostate (14.2.3.2, 14.2.3.4.5)
+
+UML leaves undefined what happens when a region is entered by default and has no initial pseudostate: the model may be ill formed, or the composite state treated as a simple state. Here it is an error wherever a region can be entered by default: its state targeted on its border, another region of its state entered explicitly, a fork or an entry point that doesn't reach it, a history with nothing to restore and no default transition, and the machine's top-level regions when it starts.
+
+### Several true guards on a choice or junction (14.2.3.7)
+
+UML leaves undefined which branch is taken when several guards are true. Here the first true branch in file order is taken; `else` is taken last.
+
+### Conflicting transitions (14.2.3.9.3, 14.2.3.9.4)
+
+UML leaves undefined which of two conflicting transitions of the same state fires when both are enabled. Here, when several transitions of a state are enabled, the first in file order fires. Two transitions leaving the same state with the same trigger and no guard are an error, and so are several completion transitions without guards.
+
+### One event in several orthogonal regions (14.2.3.9.1)
+
+UML leaves undefined the order of the transitions an event fires in orthogonal regions. Here they fire in the order of their regions: top to bottom, or left to right. When two of them leave the same state, only the first in that order fires; without guards, that is an error.
+
+### Simultaneous completion events (14.2.3.8.3)
+
+UML leaves undefined the order of completion events that occur together in orthogonal regions. Here they are processed in the order their states completed, all before the next event.
+
+### Order of events (14.2.3.9.1, 14.2.3.8)
+
+UML leaves undefined the order of dispatching events, and the duration of a transition. Here events are processed first in, first out: an event sent from an action goes after the events already waiting, and deferred events, in the order they arrived, are dispatched again as soon as the machine is in a configuration that no longer defers them, after the completion events and before the other waiting events. A transition takes the time its actions take; events and timers that occur meanwhile wait in the queue.
+
+### Deferred events and enclosing states (14.2.3.4.4, 14.5.9.6)
+
+UML gives two readings when a state defers an event that a transition of an enclosing state takes. Here the deferring state has priority, as a substate does: the event is deferred.
+
+### Entering and leaving orthogonal regions (14.2.3.4.5, 14.2.3.4.6)
+
+UML doesn't order the regions of a state when it is entered or left. Here they are entered, and left, in the order of the regions: top to bottom, or left to right. An entry point with several transitions works as a fork.
+
+### Fork branches (14.2.3.8.4)
+
+UML executes the effects of a fork's branches, at least conceptually, concurrently. Here they run in the order of the fork's outgoing transitions in the file, then the targets are entered in the order of their regions: top to bottom, or left to right.
+
+### Joins (14.2.3.7, 14.2.3.8.4)
+
+UML forbids triggers on the transitions entering a join without saying what makes them fire. Here a join fires when all its source states have completed.
+
+### Protocol state machine interpretation (14.4.3.1)
+
+UML allows a declarative reading (a contract for the callers) or an executable one (the machine receives the calls). Here it is executable: the machine receives the events, and one it doesn't allow is reported as a violation.
+
+### Unexpected events in a protocol state machine (14.4.3.2.1)
+
+UML leaves undefined what happens when an event matches no transition of the current state, or only transitions whose preconditions are false, and calls it a precondition violation. Here it is reported as a precondition violation, except for a deferred event. An event that no transition names is allowed in every state (14.4.3.2.3).
+
+### False postconditions and state invariants (14.4.3.2.2, 14.5.9.6)
+
+UML leaves undefined what happens when a postcondition or a state invariant is false. Here invariants are checked after every step, and postconditions after their transition; a false one is reported as a constraint violation, and the machine stays in the state it reached.
+
+### Other triggers in a protocol state machine (14.4.3.2.4)
+
+UML leaves undefined the meaning of triggers that aren't operation calls. Here time events and completion transitions behave as in a behavioral state machine, and are never a violation.
 
 ## Not supported
 
-- State machine extension: inheritance and redefinition (`{extended}`, `{final}`), by design
-- Transition-oriented notation: signal and action symbols along a transition, by design
-- Send signal actions, by design
-- Change events (`when`)
-- Absolute time events (`at`)
-- Event parameters
-- Operations referred by protocol transitions: triggers are event names
-- Protocol conformance (`ProtocolConformance`)
-- Diagram frame with the state machine's name
-- Hidden decomposition icon of collapsed composite states
+- State machine extension: inheritance and redefinition (`«extended»`, `«final»`) (14.3), by design: machines are reused through submachine states and connection point references
+- Transition-oriented notation: signal and action symbols along a transition, and `via` connection point references (14.2.4.8.1–14.2.4.8.3, 14.2.4.7), by design: a transition's trigger, guard and action are its label's text
+- Send signal actions (16.3.3.2), by design: behaviors are argument-less calls, and the code implementing them sends what it needs
+- Change events (`when`) (13.3.3.3): there are no variables or expressions whose change could be watched
+- Absolute time events (`at`) (13.3.3.4): the grammar has no time expressions; a time event is a timer started when its state is entered
+- Event parameters (13.3.3.2): behaviors and guards are argument-less calls, so nothing could read them
+- Ports on triggers (13.3.3.2): the context is only a name, without ports
+- State machine parameters, and state machines as methods of operations or receptions (13.2.3.2, 14.2.3.1): behaviors are argument-less calls, and the context is only a name, without operations
+- Template state machines (7.3, 14.2.3.1): machines are reused through submachine states, not bound to template parameters
+- Operations referred by protocol transitions (14.4.3.2): the context is only a name, without operations to refer to; triggers are event names
+- Protocol conformance (`ProtocolConformance`) (14.4.3.3): it declares that a state machine, protocol or behavioral, follows a general protocol state machine, a kind of extension
+- Name tab (14.2.4.4): a state's name is in its name compartment
+- State list notation (14.2.4.4.3): each transition is drawn from its own source state
+- The `*` state symbol for local transitions (14.2.4.9): a local transition is drawn from the border of its composite state
+- The left operand inside a choice's diamond (14.2.4.6): guards are calls, without comparisons
+- Hidden decomposition icon of collapsed composite states (14.2.4.4.1, optional in UML): composite states can't be collapsed; they always show their regions
