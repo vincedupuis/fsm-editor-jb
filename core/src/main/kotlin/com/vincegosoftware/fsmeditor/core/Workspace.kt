@@ -10,9 +10,9 @@ import java.nio.file.Paths
 import java.text.Collator
 
 /** Name and connection points of the machine in a file. */
-class MachineSummary(val name: String, val points: List<ConnectionPointInfo>) {
+class MachineSummary(val name: String, val points: List<ConnectionPointInfo>, val defaultEntry: Boolean = true) {
     companion object {
-        fun of(m: FsmModel) = MachineSummary(m.name, m.machineConnectionPoints())
+        fun of(m: FsmModel) = MachineSummary(m.name, m.machineConnectionPoints(), m.hasDefaultEntry())
 
         /**
          * The summary of a file's text, or null when it isn't a readable state machine. An old file's (XMI) are its
@@ -190,7 +190,7 @@ object SubmachineResolver {
         for (file in candidates) {
             if (Hrefs.samePath(file, documentFile)) continue
             val s = summaryOf(file) ?: continue
-            output.add(MachineInfo(Hrefs.forFile(documentFile, file), s.name, display(file), s.points))
+            output.add(MachineInfo(Hrefs.forFile(documentFile, file), s.name, display(file), s.points, s.defaultEntry))
         }
         val collator = Collator.getInstance()
         return output.sortedWith { x, y -> collator.compare(x.name, y.name) }
@@ -208,7 +208,7 @@ object SubmachineResolver {
         for (href in model.vertices.filter { it.type == VertexType.State && it.submachine.isNotEmpty() }.map { it.submachine }.distinct()) {
             val known = machines.firstOrNull { it.href == href }
             if (known != null) {
-                info[href] = SubmachineInfo(true, known.name, known.file, known.points)
+                info[href] = SubmachineInfo(true, known.name, known.file, known.points, known.defaultEntry)
                 continue
             }
             // Outside the project, or written with a different relative path.
@@ -220,7 +220,7 @@ object SubmachineResolver {
                 continue
             }
             val s = summaryOf(file)
-            info[href] = if (s != null) SubmachineInfo(true, s.name, display(file), s.points) else SubmachineInfo(false)
+            info[href] = if (s != null) SubmachineInfo(true, s.name, display(file), s.points, s.defaultEntry) else SubmachineInfo(false)
         }
         return info
     }

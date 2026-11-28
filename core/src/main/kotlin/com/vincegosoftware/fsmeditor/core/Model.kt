@@ -347,6 +347,12 @@ class FsmModel {
         for (v in vertices) if (v.group.isNotEmpty() && counts.getValue(v.group) < 2) v.group = ""
     }
 
+    /** Whether the machine can be started by default: an initial pseudostate in every top-level region that holds states. */
+    fun hasDefaultEntry(): Boolean = regions.all { r ->
+        vertices.any { it.parent == r.id && it.type == VertexType.Initial } ||
+            vertices.none { it.parent == r.id && (it.type == VertexType.State || it.type == VertexType.Final) }
+    }
+
     /** Entry/exit points owned by the state machine itself (placed in a top-level region), by name: the machines using it refer to them by name. */
     fun machineConnectionPoints(): List<ConnectionPointInfo> {
         val top = regions.map { it.id }.toSet()
@@ -379,6 +385,8 @@ class MachineInfo(
     /** Path shown to the user (relative to the project when possible). */
     val file: String,
     val points: List<ConnectionPointInfo>,
+    /** It can be started by default ([FsmModel.hasDefaultEntry]). */
+    val defaultEntry: Boolean = true,
 )
 
 /** What is known about a machine referenced by submachine states. */
@@ -387,6 +395,8 @@ class SubmachineInfo(
     val name: String = "",
     val file: String = "",
     val points: List<ConnectionPointInfo> = emptyList(),
+    /** It can be started by default ([FsmModel.hasDefaultEntry]). */
+    val defaultEntry: Boolean = true,
 )
 
 /** Tree navigation over the flat model. */

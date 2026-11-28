@@ -601,7 +601,8 @@ class DiagramSession(model: FsmModel) {
     fun addWaypoint(t: Transition, p: PointD) {
         if (Geometry.isLoop(index, t)) return // a self-transition loop has no bend points but its corners
         val pts = Geometry.route(index, t) ?: return
-        if (t.points.isEmpty()) t.points = pts.subList(1, pts.size - 1).mapTo(mutableListOf()) { PointD(Num.round(it.x), Num.round(it.y)) }
+        val hook = Geometry.hookLength(index, t)
+        if (t.points.isEmpty()) t.points = pts.subList(1 + hook, pts.size - 1).mapTo(mutableListOf()) { PointD(Num.round(it.x), Num.round(it.y)) }
         val full = Geometry.route(index, t)!!
         var best = 0
         var bestD = Double.POSITIVE_INFINITY
@@ -612,7 +613,8 @@ class DiagramSession(model: FsmModel) {
                 best = i
             }
         }
-        t.points.add(best, PointD(Geometry.snap(p.x), Geometry.snap(p.y)))
+        // A segment of the hook (or the one leaving it) puts the new point first.
+        t.points.add(maxOf(0, best - hook), PointD(Geometry.snap(p.x), Geometry.snap(p.y)))
         selection = linkedSetOf(t.id)
         commit()
     }
@@ -758,13 +760,13 @@ class DiagramSession(model: FsmModel) {
         }
     }
 
-    /** May a transition from [s] to [g] be local: from a composite state or an entry point to what it contains? */
+    /** May a transition from [s] to [g] be local: from a composite state or an entry point to what it contains (not to the state itself)? */
     private fun localOk(s: Vertex?, g: Vertex?): Boolean {
         // The machine's own entry point: everything is inside the machine.
         if (s != null && s.type == VertexType.EntryPoint && index.vertex(s.parent) == null) return g != null
         val container = if (s == null) null else if (s.type == VertexType.EntryPoint) s.parent else s.id
         return s != null && ((s.type == VertexType.State && s.regions.isNotEmpty()) || s.type == VertexType.EntryPoint) &&
-            g != null && (g == s || (container != null && index.isInside(g, container)))
+            g != null && container != null && index.isInside(g, container)
     }
 
     // ---------------------------------------------------------------- layout

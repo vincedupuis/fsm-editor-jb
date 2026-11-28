@@ -56,9 +56,15 @@ object Geometry {
     fun activityRowItems(model: FsmModel, v: Vertex, measure: (String) -> Double = textMeasure): List<Pair<String, String?>> =
         Labels.activityItems(model, v).flatMap { (line, color) -> commentLines(line, v.w - 16, measure).map { it to color } }
 
+    /**
+     * Whether a state's invariant is shown under its name, in square brackets (a protocol state's, UML 14.4.4.1);
+     * another state's is shown below it, in braces.
+     */
+    fun invariantInside(model: FsmModel, v: Vertex): Boolean = v.invariant.isNotEmpty() && model.kind == MachineKind.Protocol
+
     /** Height of the name compartment plus the internal activities compartment. */
     fun headerHeight(model: FsmModel, v: Vertex, measure: (String) -> Double = textMeasure): Double {
-        var h = NAME_HEIGHT + (if (v.stereotype.isNotEmpty()) 12 else 0)
+        var h = NAME_HEIGHT + (if (v.stereotype.isNotEmpty()) 12 else 0) + (if (invariantInside(model, v)) 12 else 0)
         val n = activityRows(model, v, measure).size
         if (n > 0) h += n * LINE_HEIGHT + 6
         return h
@@ -290,6 +296,12 @@ object Geometry {
         if (ix.isInside(g, s.id)) {
             start = borderPoint(s, first ?: g.center)
             end = clip(g, last ?: start)
+            // UML 14.2.4.9: an external transition leaves its source's border before coming back inside; a local one
+            // starts on the border, inside.
+            if (t.kind != TransitionKind.Local) {
+                val hook = outwardHook(s, start, first ?: end)
+                return listOf(start) + hook + pts + (if (pts.isNotEmpty()) end else clip(g, hook[1]))
+            }
         } else if (ix.isInside(s, g.id)) {
             end = borderPoint(g, last ?: s.center)
             start = clip(s, first ?: end)
@@ -298,6 +310,30 @@ object Geometry {
             end = clip(g, last ?: s.center)
         }
         return listOf(start) + pts + listOf(end)
+    }
+
+    /** How far an external transition into its source's inside goes out of the border, and along it. */
+    const val HOOK = 16.0
+
+    /**
+     * The two corners of an external transition from a composite state [s] to what it contains: out of the border at
+     * [start], then along it towards [next] (the next point inside), from where it goes back in.
+     */
+    fun outwardHook(s: Vertex, start: PointD, next: PointD): List<PointD> {
+        val vertical = start.x == s.x || start.x == s.x + s.w
+        val ox = if (vertical) (if (start.x == s.x) -1 else 1) else 0
+        val oy = if (vertical) 0 else (if (start.y == s.y) -1 else 1)
+        val ax = if (vertical) 0 else (if (next.x >= start.x) 1 else -1)
+        val ay = if (vertical) (if (next.y >= start.y) 1 else -1) else 0
+        val a = PointD(start.x + ox * HOOK, start.y + oy * HOOK)
+        return listOf(a, PointD(a.x + ax * HOOK, a.y + ay * HOOK))
+    }
+
+    /** The number of points [route] adds after its start that aren't bend points of [t] (an outward hook's corners). */
+    fun hookLength(ix: ModelIndex, t: Transition): Int {
+        val s = ix.vertex(t.source)
+        val g = ix.vertex(t.target)
+        return if (s != null && g != null && s !== g && t.kind != TransitionKind.Local && t.kind != TransitionKind.Internal && ix.isInside(g, s.id)) 2 else 0
     }
 
     /** Point halfway along the polyline, with the direction of the segment it is on. */
@@ -404,7 +440,7 @@ object Geometry {
         }
         for (v in model.vertices) {
             add(v.x, v.y)
-            val caption = v.invariant.isNotEmpty() || (Format.shown(v.name).isNotEmpty() && v.type != VertexType.State)
+            val caption = (v.invariant.isNotEmpty() && !invariantInside(model, v)) || (Format.shown(v.name).isNotEmpty() && v.type != VertexType.State)
             add(v.x + v.w, v.y + v.h + if (caption) 16 else 0)
         }
         for (t in model.transitions) {

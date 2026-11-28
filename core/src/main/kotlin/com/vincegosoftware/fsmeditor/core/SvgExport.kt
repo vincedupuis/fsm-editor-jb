@@ -116,17 +116,25 @@ text{font-family:-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;fill:#1f1f1
                 sb.append("<rect class=\"shape\" x=\"${f(x)}\" y=\"${f(y)}\" width=\"${f(w)}\" height=\"${f(h)}\" rx=\"10\"$st/>")
                 val title = Format.shown(v.name) + if (v.submachine.isNotEmpty()) " : " + session.machineLabel(v.submachine) else ""
                 val centered = regions.isEmpty() && lines.isEmpty()
+                val inv = Geometry.invariantInside(model, v)
+                val invText = if (inv) "[${v.invariant}]" else ""
+                val invColor = ElementColors.item(v.color, v.itemColors, "invariant")
+                // Centered, the name (and its stereotype) move up to make room for the invariant under it.
+                val up = if (centered && inv) 6 else 0
                 var ty = y + 16
                 val stereo = v.stereotype.isNotEmpty()
                 if (stereo) {
-                    sb.append(text(cx, y + if (centered) h / 2 - 4 else 13.0, "stereo", "«${v.stereotype}»", "middle", c))
+                    sb.append(text(cx, y + if (centered) h / 2 - 4 - up else 13.0, "stereo", "«${v.stereotype}»", "middle", c))
                     ty += 12
                 }
                 if (centered) {
-                    sb.append(text(cx, y + h / 2 + if (stereo) 10 else 4, "name", title, "middle", c))
+                    val ny = y + h / 2 + (if (stereo) 10 else 4) - up
+                    sb.append(text(cx, ny, "name", title, "middle", c))
+                    if (inv) sb.append(text(cx, ny + 12, "invariant", invText, "middle", invColor))
                 } else {
                     sb.append(text(cx, ty, "name", title, "middle", c))
-                    var ly = y + Geometry.NAME_HEIGHT + if (stereo) 12 else 0
+                    if (inv) sb.append(text(cx, ty + 12, "invariant", invText, "middle", invColor))
+                    var ly = y + Geometry.NAME_HEIGHT + (if (stereo) 12 else 0) + (if (inv) 12 else 0)
                     if (lines.isNotEmpty()) {
                         sb.append("<line class=\"sep\" x1=\"${f(x)}\" y1=\"${f(ly)}\" x2=\"${f(x + w)}\" y2=\"${f(ly)}\"$sepSt/>")
                         for ((l, lc) in lines) {
@@ -157,7 +165,7 @@ text{font-family:-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;fill:#1f1f1
                     sb.append("<rect class=\"stroke\" x=\"${f(gx + 13)}\" y=\"${f(gy)}\" width=\"8\" height=\"6\" rx=\"2\"$glyphSt/>")
                     sb.append("<line class=\"stroke\" x1=\"${f(gx + 8)}\" y1=\"${f(gy + 3)}\" x2=\"${f(gx + 13)}\" y2=\"${f(gy + 3)}\"$glyphSt/>")
                 }
-                if (v.invariant.isNotEmpty()) sb.append(text(x + 4, y + h + 14, "invariant", "{${v.invariant}}", "start", ElementColors.item(v.color, v.itemColors, "invariant")))
+                if (v.invariant.isNotEmpty() && !inv) sb.append(text(x + 4, y + h + 14, "invariant", "{${v.invariant}}", "start", invColor))
             }
             VertexType.Final ->
                 sb.append("<circle class=\"shape\" cx=\"${f(cx)}\" cy=\"${f(cy)}\" r=\"${f(r)}\"$shapeSt/><circle class=\"fill\" cx=\"${f(cx)}\" cy=\"${f(cy)}\" r=\"${f(max(2.0, r - 5))}\"$fillSt/>")
