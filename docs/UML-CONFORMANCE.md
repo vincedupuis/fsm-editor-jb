@@ -88,6 +88,10 @@ UML allows them to be named, and, in a classifier behavior, the initial transiti
 
 UML treats a branch without a guard as always true, and makes a choice ill formed when no guard is true, only recommending an `else` branch. Here a branch without a guard is an error when there are other branches. Branches tested after the source state was left need an `[else]`, unless one has no guard: after a choice, and after an exit reference. Elsewhere, when no guard is true, the transition doesn't fire, as in UML. In a protocol state machine, preconditions take the place of guards.
 
+### Completion transitions (14.2.3.8.3)
+
+UML allows completion transitions to form a cycle: a state that completes at once, entered again through its own completion transitions, completes again. Here such a cycle is an error, guarded or not: the machine would go around it forever, without waiting for an event.
+
 ### Transitions leaving an entry point (14.2.3.4.7, 14.2.3.7)
 
 UML lets them have guards, which must evaluate to true for the model to be well formed. Here they are all taken, as a fork's are: they have no guard (no precondition, in a protocol state machine).
