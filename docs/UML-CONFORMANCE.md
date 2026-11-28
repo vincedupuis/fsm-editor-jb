@@ -2,12 +2,12 @@
 
 FSM Editor and the state machines of UML 2.5.1 (OMG formal/17-12-05, chapter 14 "StateMachines"). Numbers in parentheses are the specification's sections.
 
-- [Supported](#supported)
-- [Different](#different)
+- [Supported features](#supported-features)
+- [Differences](#differences)
 - [Not defined by UML](#not-defined-by-uml)
 - [Not supported](#not-supported)
 
-## Supported
+## Supported features
 
 - Simple, composite and orthogonal states (14.2.3.4.1)
 - State machines with several top-level regions (14.2.3.2)
@@ -38,7 +38,7 @@ FSM Editor and the state machines of UML 2.5.1 (OMG formal/17-12-05, chapter 14 
 - Comments attached to any element (7.2.3.2)
 - The context of a state machine, by its name (14.2.3.1)
 
-## Different
+## Differences
 
 Some of these restrict what UML allows, so that a valid machine never gets stuck, fails or depends on an arbitrary choice when it runs.
 
