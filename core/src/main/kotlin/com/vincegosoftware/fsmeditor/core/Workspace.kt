@@ -196,7 +196,7 @@ object SubmachineResolver {
         for (file in candidates) {
             if (Hrefs.samePath(file, documentFile)) continue
             val s = summaryOf(file) ?: continue
-            output.add(MachineInfo(Hrefs.forFile(documentFile, file), s.name, display(file), s.points, s.defaultEntry))
+            output.add(MachineInfo(Hrefs.forFile(documentFile, file), s.name, display(file), s.points, s.defaultEntry, file))
         }
         val collator = Collator.getInstance()
         return output.sortedWith { x, y -> collator.compare(x.name, y.name) }
@@ -214,20 +214,17 @@ object SubmachineResolver {
         display: (String) -> String,
     ): Map<String, SubmachineInfo> =
         summaries(documentFile, model, { from, href ->
-            val file = try {
+            // A machine of the project: read where the project listed it.
+            val known = if (Hrefs.samePath(from, documentFile)) machines.firstOrNull { it.href == href } else null
+            val file = known?.path?.takeIf { it.isNotEmpty() } ?: try {
+                // Outside the project, or written with a different relative path.
                 Hrefs.resolvePath(from, href)
             } catch (_: InvalidPathException) {
                 // Not a file path (characters a path can't hold): a machine that can't be found.
                 null
             }
             val s = file?.let(summaryOf)
-            if (file == null || s == null) {
-                null
-            } else {
-                // Outside the project, or written with a different relative path: shown by its path.
-                val known = if (Hrefs.samePath(from, documentFile)) machines.firstOrNull { it.href == href } else null
-                FoundMachine(file, known?.file ?: display(file), s)
-            }
+            if (file == null || s == null) null else FoundMachine(file, known?.file ?: display(file), s)
         })
 
     /** A machine found at a submachine state's path; [key] names its file. */

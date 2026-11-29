@@ -387,6 +387,8 @@ class MachineInfo(
     val points: List<ConnectionPointInfo>,
     /** It can be started by default ([FsmModel.hasDefaultEntry]). */
     val defaultEntry: Boolean = true,
+    /** The file, as the project listed it. */
+    val path: String = "",
 )
 
 /** What is known about a machine referenced by submachine states. */
