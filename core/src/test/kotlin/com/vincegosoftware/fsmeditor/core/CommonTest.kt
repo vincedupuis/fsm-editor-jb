@@ -121,5 +121,11 @@ class CommonTest {
         val loop = SubmachineResolver.summaries("Loop.fsm", Load.loadModel(files.getValue("Loop.fsm")), find)
         assertTrue(loop.getValue("Loop.fsm").found)
         assertEquals(emptyList<String>(), loop.getValue("Loop.fsm").atOnce.default.exits)
+        assertTrue(loop.getValue("Loop.fsm").recursive)
+        assertEquals(
+            listOf("Submachine state 'L' uses 'Loop.fsm', which uses this machine again (directly or through other machines): a machine can't contain itself."),
+            Validation.validate(Load.loadModel(files.getValue("Loop.fsm")), loop).map { it.message },
+        )
+        assertFalse(info.getValue("Wraps.fsm").recursive)
     }
 }

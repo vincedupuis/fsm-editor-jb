@@ -55,6 +55,7 @@ object Validation {
                 "name" to Common.str(i.name),
                 "defaultEntry" to i.defaultEntry.toString(),
                 "atOnce" to atOnceJson(i.atOnce),
+                "recursive" to i.recursive.toString(),
                 "points" to i.points.joinToString(",", "[", "]") { p ->
                     Common.args("id" to Common.str(p.id), "name" to Common.str(p.name), "kind" to Common.str(if (p.kind == PointKind.Exit) "exit" else "entry"))
                 },

@@ -412,7 +412,9 @@ class DiagramSession(model: FsmModel) {
             if (s == null || g == null) continue
             val inside = index.isInside(g, s.id)
             if (p!!.type == VertexType.EntryPoint && !inside) out[t.id] = "${nm(g)} is the target of entry point '${Format.shown(p.name)}': it stays inside ${nm(s)}."
-            if (p.type == VertexType.ExitPoint && (g === s || inside)) out[t.id] = "${nm(g)} is the target of exit point '${Format.shown(p.name)}': it stays outside ${nm(s)}."
+            // An exit point may lead back to its own state, or to one of its entry points (14.2.4.9).
+            val back = g === s || (g.type == VertexType.EntryPoint && g.parent == s.id)
+            if (p.type == VertexType.ExitPoint && inside && !back) out[t.id] = "${nm(g)} is the target of exit point '${Format.shown(p.name)}': it stays outside ${nm(s)}, or is ${nm(s)} itself or one of its entry points."
         }
         return out
     }
@@ -501,6 +503,17 @@ class DiagramSession(model: FsmModel) {
         }
     }
 
+    /**
+     * Are [a] and [b] in different regions of the innermost state (or the machine) containing both, as a fork's targets
+     * and a join's sources must be (14.5.6.7)?
+     */
+    private fun orthogonal(a: Vertex, b: Vertex): Boolean {
+        val lca = index.ancestors(a).firstOrNull { index.isInside(b, it.id) }
+        val ra = stateRegionOf(a, lca)
+        val rb = stateRegionOf(b, lca)
+        return ra != null && rb != null && ra != rb
+    }
+
     /** The region of [state] (null: the machine's top-level regions) holding [v], itself or through the states around it. */
     private fun stateRegionOf(v: Vertex, state: Vertex?): String? =
         (listOf(v) + index.ancestors(v)).firstOrNull { w ->
@@ -558,18 +571,22 @@ class DiagramSession(model: FsmModel) {
         source.type == VertexType.Fork && target.type != VertexType.State && target.type != VertexType.Final ->
             "A transition leaving a fork must target a state."
         target.type == VertexType.Join && source.type != VertexType.State -> "A transition entering a join must come from a state."
-        source.type == VertexType.Fork && model.transitions.any { it.source == source.id && it !== moving && index.vertex(it.target)?.parent == target.parent } ->
+        source.type == VertexType.Fork && model.transitions.any { it.source == source.id && it !== moving && index.vertex(it.target)?.let { o -> !orthogonal(o, target) } == true } ->
             "The targets of a fork are in different orthogonal regions."
-        target.type == VertexType.Join && model.transitions.any { it.target == target.id && it !== moving && index.vertex(it.source)?.parent == source.parent } ->
+        target.type == VertexType.Join && model.transitions.any { it.target == target.id && it !== moving && index.vertex(it.source)?.let { o -> !orthogonal(o, source) } == true } ->
             "The sources of a join are in different orthogonal regions."
         source.type == VertexType.ExitPoint && index.vertex(source.parent) == null ->
             "An exit point of the state machine has no outgoing transitions: the submachine state using it continues from its reference."
         source.type == VertexType.EntryPoint && index.vertex(source.parent) != null && !index.isInside(target, source.parent) ->
             "A transition leaving an entry point goes to a vertex inside its state."
-        source.type == VertexType.ExitPoint && index.vertex(source.parent) != null && (target.id == source.parent || index.isInside(target, source.parent)) ->
-            "A transition leaving an exit point goes to a vertex outside its state."
-        target.type == VertexType.ConnectionPointRef && target.pointKind == PointKind.Entry && (source.id == target.parent || index.isInside(source, target.parent)) ->
-            "A transition into an entry reference comes from outside its submachine state."
+        // Back into the same state, as an external self-transition may (14.2.4.9): an exit point to its state or one of its
+        // entry points, and the submachine state or one of its exit references to an entry reference.
+        source.type == VertexType.ExitPoint && index.vertex(source.parent) != null && index.isInside(target, source.parent) &&
+            !(target.type == VertexType.EntryPoint && target.parent == source.parent) ->
+            "A transition leaving an exit point goes to a vertex outside its state, to the state itself or to one of its entry points."
+        target.type == VertexType.ConnectionPointRef && target.pointKind == PointKind.Entry && index.isInside(source, target.parent) &&
+            !(source.type == VertexType.ConnectionPointRef && source.pointKind == PointKind.Exit && source.parent == target.parent) ->
+            "A transition into an entry reference comes from outside its submachine state, from the state itself or from one of its exit references."
         source.type == VertexType.EntryPoint && secondIntoRegion(source, target, moving) -> "An entry point has one transition into each region."
         (source.type == VertexType.Initial || source.type == VertexType.ShallowHistory || source.type == VertexType.DeepHistory) &&
             model.transitions.any { it.source == source.id && it !== moving } ->

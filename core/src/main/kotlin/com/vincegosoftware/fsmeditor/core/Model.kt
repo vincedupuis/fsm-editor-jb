@@ -401,6 +401,8 @@ class SubmachineInfo(
     val defaultEntry: Boolean = true,
     /** What entering it leads to at once, seeing into its own submachines ([Validation.atOnceOf]). */
     val atOnce: MachineAtOnce = MachineAtOnce(),
+    /** It leads back, directly or through other machines, to the machine being validated: it would contain itself. */
+    val recursive: Boolean = false,
 )
 
 /** What entering a machine leads to at once, through completion transitions alone, without waiting for an event. */

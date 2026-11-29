@@ -74,4 +74,4 @@ The generated code follows UML's run-to-completion semantics, with these choices
 
 The Boost.SML template keeps these semantics: where several orthogonal regions react to the same event, it evaluates their guards before Boost.SML fires the transitions region after region.
 
-It stops with an error, and nothing is written, where Boost.SML can't express the machine: a transition between top-level regions, a local transition of a state with several regions, and names that would not compile (see fsm-cli's [docs/CODEGEN.md](https://github.com/vincedupuis/fsm-cli/blob/main/docs/CODEGEN.md#the-boostsml-template)).
+It stops with an error, and nothing is written, where Boost.SML can't express the machine: a transition between top-level regions, a local transition of a state with several regions whose target is in more than one of them, or that shares its trigger with a transition leaving the state, and names that would not compile (see fsm-cli's [docs/CODEGEN.md](https://github.com/vincedupuis/fsm-cli/blob/main/docs/CODEGEN.md#the-boostsml-template)).

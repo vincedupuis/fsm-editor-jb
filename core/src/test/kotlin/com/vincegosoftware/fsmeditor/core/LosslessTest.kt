@@ -173,6 +173,9 @@ class LosslessTest {
         assertTrue(f.s.canConnect(v("C.in"), "X"))
         assertFalse(f.s.canConnect(v("C.out"), "X"))
         assertTrue(f.s.canConnect(v("C.out"), "A"))
+        // Back into its own state, or to one of its entry points (14.2.4.9).
+        assertTrue(f.s.canConnect(v("C.out"), "C"))
+        assertTrue(f.s.canConnect(v("C.out"), "C.in"))
         assertFalse(f.s.canStartFrom(v("M.stop")))
         // The [else] branch can't be reversed: A would be its source.
         assertFalse(f.s.canReverse(f.leaving(v("ch*"))[0]))

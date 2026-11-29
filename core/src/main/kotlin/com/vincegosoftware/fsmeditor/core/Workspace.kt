@@ -233,28 +233,42 @@ object SubmachineResolver {
     /**
      * The summaries of the machines [model]'s submachine states reference, for [Validation.validate]: [find] gives the
      * machine at a path from the file [key] (null: none). Each one's [SubmachineInfo.atOnce] sees into its own
-     * submachines, and theirs, down to a machine already on the way (a cycle of submachines, which validation reports).
+     * submachines, and theirs, down to a machine already on the way; one that leads back to a machine on the way is
+     * [SubmachineInfo.recursive] (it would contain itself, which validation reports).
      */
-    fun summaries(
+    fun summaries(key: String, model: FsmModel, find: (String, String) -> FoundMachine?): Map<String, SubmachineInfo> =
+        summarize(key, model, find, listOf(key)).first
+
+    /** [summaries], and the machines of [visiting] (from the first one down to [key]) reached again. */
+    private fun summarize(
         key: String,
         model: FsmModel,
         find: (String, String) -> FoundMachine?,
-        visiting: List<String> = listOf(key),
-    ): Map<String, SubmachineInfo> {
+        visiting: List<String>,
+    ): Pair<Map<String, SubmachineInfo>, Set<String>> {
         val info = LinkedHashMap<String, SubmachineInfo>()
+        val reached = LinkedHashSet<String>()
+        fun onTheWay(k: String) = visiting.any { Hrefs.samePath(it, k) }
         for (href in model.vertices.filter { it.type == VertexType.State && it.submachine.isNotEmpty() }.map { it.submachine }.distinct()) {
             val m = find(key, href)
             if (m == null) {
                 info[href] = SubmachineInfo(false)
                 continue
             }
-            val seen = if (visiting.any { Hrefs.samePath(it, m.key) }) {
-                MachineAtOnce()
+            var seen = MachineAtOnce()
+            val recursive: Boolean
+            if (onTheWay(m.key)) {
+                reached.add(m.key)
+                recursive = true
             } else {
-                Validation.atOnceOf(m.summary.model, summaries(m.key, m.summary.model, find, visiting + m.key))
+                val (inner, innerReached) = summarize(m.key, m.summary.model, find, visiting + m.key)
+                seen = Validation.atOnceOf(m.summary.model, inner)
+                val back = innerReached.filter(::onTheWay)
+                reached.addAll(back)
+                recursive = back.isNotEmpty()
             }
-            info[href] = SubmachineInfo(true, m.summary.name, m.file, m.summary.points, m.summary.defaultEntry, seen)
+            info[href] = SubmachineInfo(true, m.summary.name, m.file, m.summary.points, m.summary.defaultEntry, seen, recursive)
         }
-        return info
+        return info to reached
     }
 }

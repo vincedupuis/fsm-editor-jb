@@ -25,7 +25,7 @@ FSM Editor and the state machines of UML 2.5.1 (OMG formal/17-12-05, chapter 14 
 - Terminate pseudostates (14.2.3.7)
 - Entry, exit and doActivity behaviors (14.2.3.4.3)
 - Deferrable events (14.2.3.4.4, 14.2.4.8.6)
-- State invariants, shown in square brackets under the name in a protocol state machine (14.5.9.6, 14.4.4.1)
+- State invariants, on any state; in a protocol state machine, shown in square brackets under the name (14.5.9.6, 14.4.4.1)
 - Stereotypes on states (12.3.3.4)
 - External, local and internal transitions (14.2.3.8.1)
 - Transitions with several triggers, a guard (conditions combined with `!`, `&&`, `||`) and an effect (action) (14.2.3.8)
@@ -86,11 +86,15 @@ UML allows them to be named, and, in a classifier behavior, the initial transiti
 
 ### Choices and junctions (14.2.3.7, 14.2.3.8.3)
 
-UML treats a branch without a guard as always true, and makes a choice ill formed when no guard is true, only recommending an `else` branch. Here a branch without a guard is an error when there are other branches. Branches tested after the source state was left need an `[else]`, unless one has no guard: after a choice, and after an exit reference. Elsewhere, when no guard is true, the transition doesn't fire, as in UML. In a protocol state machine, preconditions take the place of guards.
+UML treats a branch without a guard as always true, and makes a choice ill formed when no guard is true, only recommending an `else` branch. Here a branch without a guard is an error when there are other branches. Branches tested where the transition can't stay put need an `[else]`, unless one has no guard: after a choice and after an exit reference (the source state was left), and after an initial pseudostate, a history pseudostate's default transition, one of the machine's entry points and a join (there is no source state to stay in). Elsewhere, when no guard is true, the transition doesn't fire, as in UML. In a protocol state machine, preconditions take the place of guards.
 
 ### Completion transitions (14.2.3.8.3)
 
 UML allows completion transitions to form a cycle: a state that completes at once, entered again through its own completion transitions, completes again. Here such a cycle is an error, guarded or not: the machine would go around it forever, without waiting for an event.
+
+### Submachines using themselves (14.2.3.4.7)
+
+UML inserts a submachine into the state that uses it, like a macro, and doesn't say what happens when a machine uses itself, directly or through other machines: the insertion would never end. Here that is an error.
 
 ### Transitions leaving an entry point (14.2.3.4.7, 14.2.3.7)
 
@@ -138,9 +142,21 @@ UML leaves undefined the order of dispatching events, and the duration of a tran
 
 UML gives two readings when a state defers an event that a transition of an enclosing state takes. Here the deferring state has priority, as a substate does: the event is deferred.
 
+### Deferred events and orthogonal regions (14.2.3.4.4, 14.5.9.6)
+
+UML doesn't say what becomes of an event that one region defers while another region takes it. Here the region that takes it consumes it: it isn't kept for the region that deferred it.
+
+### Internal transitions and transitions of substates (14.2.3.9.3, 14.2.3.9.4)
+
+UML says that an internal transition conflicts only with the transitions that leave its state, and that only transitions in mutually orthogonal regions fire together. Here, when a state's internal transition and a transition of one of its substates take the same event, only the substate's fires, as a substate's transition has priority.
+
 ### Entering and leaving orthogonal regions (14.2.3.4.5, 14.2.3.4.6)
 
 UML doesn't order the regions of a state when it is entered or left. Here they are entered, and left, in the order of the regions: top to bottom, or left to right. An entry point with several transitions works as a fork.
+
+### Local transitions of a state with several regions (14.2.3.8.2)
+
+UML says that a local transition runs the exit behaviors of the source's active substates and the entry behaviors of its target, but not those of the state containing them, and doesn't say which regions it leaves when that state has several. Here only the region holding the target is left and entered again; the other regions keep their states.
 
 ### Fork branches (14.2.3.8.4)
 
@@ -150,13 +166,21 @@ UML executes the effects of a fork's branches, at least conceptually, concurrent
 
 UML forbids triggers on the transitions entering a join, so they are completion transitions, and leaves undefined what becomes of a source state's completion while the others have not completed. Here it waits: the join fires once all its source states have completed.
 
+### A state machine run by itself (14.2.3.5)
+
+UML defines a state machine's entry and exit points through the submachine states that use it. Here a machine run by itself can also be started through one of its entry points, and on reaching one of its exit points it leaves its states and reports which point it left through.
+
 ### Protocol state machine interpretation (14.4.3.1)
 
 UML allows a declarative reading (a contract for the callers) or an executable one (the machine receives the calls). Here it is executable: the machine receives the events, and one it doesn't allow is reported as a violation.
 
+### Submachines of the other kind (14.4.3.1)
+
+UML lets protocol state machines use submachines, without saying whether a behavioral state machine can be one, or a protocol state machine the submachine of a behavioral one. Here both are allowed, and each machine keeps the rules of its own kind: a behavioral submachine runs its behaviors and actions, a protocol one reports the events and preconditions it doesn't allow.
+
 ### Unexpected events in a protocol state machine (14.4.3.2.1)
 
-UML leaves undefined what happens when an event matches no transition of the current state, or only transitions whose preconditions are false, and calls it a precondition violation. Here it is reported as a precondition violation, except for a deferred event. An event that no transition names is allowed in every state (14.4.3.2.3).
+UML leaves undefined what happens when an event matches no transition of the current state, or only transitions whose preconditions are false, and calls it a precondition violation. Here it is reported as a precondition violation, except for a deferred event. An event that no transition names is allowed in every state (14.4.3.2.3). With several regions, an event is a violation only when no region takes it.
 
 ### False postconditions and state invariants (14.4.3.2.2, 14.5.9.6)
 
