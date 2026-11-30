@@ -63,7 +63,7 @@ The generated code follows UML's run-to-completion semantics, with these choices
 
 | UML | Generated code |
 | --- | --- |
-| Conflicting transitions in orthogonal regions: the choice among them isn't specified | The first transition selected fires; a transition whose source has been left meanwhile is skipped. |
+| Conflicting transitions in orthogonal regions: the choice among them isn't specified | Every transition the event fires is picked first, a submachine's included; they fire in region order, and of two that leave a same state only the first fires. |
 | Order of the actions of orthogonal regions isn't specified | Regions are exited and entered in document order. |
 | Junction: static conditional branch | Expanded into one transition per path with the guards combined, so a transition only fires when a complete path is enabled. |
 | Choice with no enabled branch: ill-formed | The generated code throws an error. |
@@ -72,6 +72,6 @@ The generated code follows UML's run-to-completion semantics, with these choices
 | Protocol violations are left to the implementation | `onConstraintViolation('precondition', …)` when an event finds no transition because a precondition is false. Postconditions are checked after the transition, invariants after every step. |
 | Do activities run concurrently with the state | `start…()`/`stop…()` calls. Their end is reported with `activityDone()`, which completes the state. |
 
-The Boost.SML template keeps these semantics: where several orthogonal regions react to the same event, it evaluates their guards before Boost.SML fires the transitions region after region.
+The Boost.SML template keeps these semantics: it picks the transitions an event fires, every guard evaluated, before Boost.SML fires them one by one, in region order.
 
 It stops with an error, and nothing is written, where Boost.SML can't express the machine: a transition between top-level regions, a local transition of a state with several regions whose target is in more than one of them, or that shares its trigger with a transition leaving the state, and names that would not compile (see fsm-cli's [docs/CODEGEN.md](https://github.com/vincedupuis/fsm-cli/blob/main/docs/CODEGEN.md#the-boostsml-template)).

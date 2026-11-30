@@ -128,7 +128,7 @@ UML leaves undefined which of two conflicting transitions of the same state fire
 
 ### One event in several orthogonal regions (14.2.3.9.1)
 
-UML leaves undefined the order of the transitions an event fires in orthogonal regions. Here they fire in the order of their regions: top to bottom, or left to right. Their guards are all evaluated before any of them fires. When two of them leave the same state, only the first in that order fires; without guards, that is an error.
+UML leaves undefined the order of the transitions an event fires in orthogonal regions, and which of two conflicting ones fires when neither has priority. Here they fire in the order of their regions: top to bottom, or left to right, a submachine's transitions at its submachine state's place. Their guards are all evaluated before any of them fires, a submachine's included. When two of them leave a same state, for instance one leaving the state that holds the regions while the other stays inside its own region, only the first in that order fires. Two without guards, one of them at least leaving the state holding the regions, are an error.
 
 ### Simultaneous completion events (14.2.3.8.3)
 
@@ -148,7 +148,7 @@ UML doesn't say what becomes of an event that one region defers while another re
 
 ### Internal transitions and transitions of substates (14.2.3.9.3, 14.2.3.9.4)
 
-UML says that an internal transition conflicts only with the transitions that leave its state, and that only transitions in mutually orthogonal regions fire together. Here, when a state's internal transition and a transition of one of its substates take the same event, only the substate's fires, as a substate's transition has priority.
+UML says that an internal transition conflicts only with the transitions that leave its state, and that only transitions in mutually orthogonal regions fire together. Here, when a state's internal transition and a transition of one of its substates take the same event, only the substate's fires, as a substate's transition has priority. So it is for a state's local transition into one of its regions and a transition of a substate in another region.
 
 ### Entering and leaving orthogonal regions (14.2.3.4.5, 14.2.3.4.6)
 

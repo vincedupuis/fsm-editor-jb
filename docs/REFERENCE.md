@@ -126,7 +126,7 @@ Beyond the [text syntax](#text-syntax), the validator checks the following. Ever
 - ✕ Time triggers are only on transitions leaving a state *(tool)*.
 - The editor offers triggers only on transitions leaving a state and not entering a join, and guards (preconditions, in a protocol state machine) only where they count: not on transitions leaving a fork or an entry point, or entering a join. It draws no transition these rules refuse.
 - ✕ A state doesn't have two transitions on the same trigger without guards (preconditions, in a protocol state machine), nor several completion transitions without guards: which one fires would be arbitrary.
-- ✕ States in orthogonal regions of a state don't both leave it on the same event without guards (`all` takes every event): only one could fire.
+- ✕ States in orthogonal regions of a state don't take the same event without guards (`all` takes every event) when one of them leaves the state, or leaves it and enters it again: only one could fire.
 - ✕ A state test `in(<state>)` names a state of the machine.
 
 **Protocol state machines**
