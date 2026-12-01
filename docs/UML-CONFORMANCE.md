@@ -42,33 +42,49 @@ FSM Editor and the state machines of UML 2.5.1 (OMG formal/17-12-05, chapter 14 
 
 Some of these restrict what UML allows, so that a valid machine never gets stuck, fails or depends on an arbitrary choice when it runs.
 
+Each difference links to an example: a picture, and its machine in [`conformance/`](conformance/), to open in the editor. In them, green is valid here, as in UML; red is what UML allows but is an error here, and opening the machine shows it as a problem (a red note says it when the file can't hold it at all); blue notes give the rule here.
+
 ### Behaviors (13.2)
 
 UML allows any `Behavior`, in any language. Here a behavior is argument-less calls separated by `;`, without variables or expressions.
+
+Example: [Behaviors.png](conformance/Behaviors.png) (machine: [Behaviors.fsm](conformance/Behaviors.fsm))
 
 ### Guards and constraints (7.6, 14.2.3.8)
 
 UML allows any Boolean `ValueSpecification`. Here they are argument-less calls combined with `!`, `&&`, `||` and parentheses. As in UML, the calls must have no side effects (14.5.11.6): they may be evaluated without their transition firing.
 
+Example: [Guards.png](conformance/Guards.png) (machine: [Guards.fsm](conformance/Guards.fsm))
+
 ### State tests (14.2.3.8.3)
 
 UML lets a guard test the states of the current machine, or of another reachable object, by name or by a qualified path. Here `in(S)` tests a state of the same machine, by its name, unique in the machine: a submachine state, but not the states of its submachine.
+
+Example: [StateTests.png](conformance/StateTests.png) (machine: [StateTests.fsm](conformance/StateTests.fsm))
 
 ### Signal and call events (13.3.3.2)
 
 UML distinguishes them. Here both are event names. An event matches only a trigger with its own name: there are no signal types to specialize.
 
+Example: [Events.png](conformance/Events.png) (machine: [Events.fsm](conformance/Events.fsm))
+
 ### Time events (13.3.3.4)
 
 UML allows any time expression. Here a relative time event is `after(<number><ms|s|m|h>)`, only on transitions leaving a state.
+
+Example: [TimeEvents.png](conformance/TimeEvents.png) (machine: [TimeEvents.fsm](conformance/TimeEvents.fsm))
 
 ### Deferrable events (14.2.3.4.4)
 
 UML allows any event to be deferred. Here only named events can be, not time events or `all`.
 
+Example: [DeferredEvents.png](conformance/DeferredEvents.png) (machine: [DeferredEvents.fsm](conformance/DeferredEvents.fsm))
+
 ### Stereotypes (12.3.3.4)
 
 UML defines stereotypes in profiles, for any metaclass the profile references, with properties (traditionally, tagged values). Here a state can have one stereotype, which is only a name.
+
+Example: [Stereotypes.png](conformance/Stereotypes.png) (machine: [Stereotypes.fsm](conformance/Stereotypes.fsm))
 
 ### Names (7.4.3.2)
 
@@ -80,37 +96,55 @@ UML's names are optional, and the members of a namespace must be distinguishable
 
 Names are unique in the whole machine, except entry and exit points, whose names are unique on their state (or on the machine). Names can't contain spaces or dots; a point can't be named `initial`, `history` or `deepHistory`. An element left unnamed gets a generated name.
 
+Example: [Names.png](conformance/Names.png) (machine: [Names.fsm](conformance/Names.fsm))
+
 ### Initial and history pseudostates (14.2.3.7, 14.2.4.6)
 
 UML allows them to be named, and, in a classifier behavior, the initial transition to be labeled with the event that creates the object. Here they have no name, the initial transition isn't labeled with an event, a history's default transition has no guard, and a transition can't target an initial pseudostate. UML allows an initial pseudostate without a transition; here it needs exactly one.
+
+Example: [InitialHistory.png](conformance/InitialHistory.png) (machine: [InitialHistory.fsm](conformance/InitialHistory.fsm))
 
 ### Choices and junctions (14.2.3.7, 14.2.3.8.3)
 
 UML treats a branch without a guard as always true, and makes a choice ill formed when no guard is true, only recommending an `else` branch. Here a branch without a guard is an error when there are other branches. Branches tested where the transition can't stay put need an `[else]`, unless one has no guard: after a choice and after an exit reference (the source state was left), and after an initial pseudostate, a history pseudostate's default transition, one of the machine's entry points and a join (there is no source state to stay in). Elsewhere, when no guard is true, the transition doesn't fire, as in UML. In a protocol state machine, preconditions take the place of guards.
 
+Example: [ChoicesJunctions.png](conformance/ChoicesJunctions.png) (machine: [ChoicesJunctions.fsm](conformance/ChoicesJunctions.fsm))
+
 ### Completion transitions (14.2.3.8.3)
 
 UML allows completion transitions to form a cycle: a state that completes at once, entered again through its own completion transitions, completes again. Here such a cycle is an error, guarded or not: the machine would go around it forever, without waiting for an event.
+
+Example: [Completions.png](conformance/Completions.png) (machine: [Completions.fsm](conformance/Completions.fsm))
 
 ### Submachines using themselves (14.2.3.4.7)
 
 UML inserts a submachine into the state that uses it, like a macro, and doesn't say what happens when a machine uses itself, directly or through other machines: the insertion would never end. Here that is an error.
 
+Example: [Folder.png](conformance/Folder.png) (machine: [Folder.fsm](conformance/Folder.fsm))
+
 ### Transitions leaving an entry point (14.2.3.4.7, 14.2.3.7)
 
 UML lets them have guards, which must evaluate to true for the model to be well formed. Here they are all taken, as a fork's are: they have no guard (no precondition, in a protocol state machine).
+
+Example: [EntryPoints.png](conformance/EntryPoints.png) (machine: [EntryPoints.fsm](conformance/EntryPoints.fsm))
 
 ### Unreachable elements (14.2.3.4.5, 14.2.3.5)
 
 UML allows a state that can never be entered, an entry point of the machine without an outgoing transition, and an entry reference without an incoming transition. Here they are errors.
 
+Example: [Unreachable.png](conformance/Unreachable.png) (machine: [Unreachable.fsm](conformance/Unreachable.fsm))
+
 ### Context (14.2.3.1)
 
 UML's context is a classifier of the model, whose operations and receptions define the machine's triggers, or none, for a stand-alone machine. Here it is only a name: there are no classes or operations behind it, and triggers are event names. A protocol state machine needs one.
 
+Example: [DoorProtocol.png](conformance/DoorProtocol.png) (machine: [DoorProtocol.fsm](conformance/DoorProtocol.fsm))
+
 ### Diagram frame (Annex A, 14.2.4.4.2)
 
 UML lets a diagram have a frame with a heading, or none, implied by the border of the tool's diagram area, and a machine's entry and exit points be on the frame or within the state graph. Here there is no frame, and the machine's entry and exit points are within the state graph.
+
+Example: [Frame.png](conformance/Frame.png) (machine: [Frame.fsm](conformance/Frame.fsm))
 
 ## Not defined by UML
 
