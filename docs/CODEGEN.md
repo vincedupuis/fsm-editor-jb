@@ -74,4 +74,4 @@ The generated code follows UML's run-to-completion semantics, with these choices
 
 The Boost.SML template keeps these semantics: it picks the transitions an event fires, every guard evaluated, before Boost.SML fires them one by one, in region order.
 
-It stops with an error, and nothing is written, where Boost.SML can't express the machine: a transition between top-level regions, a local transition of a state with several regions whose target is in more than one of them, or that shares its trigger with a transition leaving the state, and names that would not compile (see fsm-cli's [docs/CODEGEN.md](https://github.com/vincedupuis/fsm-cli/blob/main/docs/CODEGEN.md#the-boostsml-template)).
+It stops with an error, and nothing is written, where Boost.SML can't express the machine: a transition between top-level regions, a local transition of a state with several regions whose target is in more than one of them, or a local completion transition along with a completion transition leaving the state, and names that would not compile (see fsm-cli's [docs/CODEGEN.md](https://github.com/vincedupuis/fsm-cli/blob/main/docs/CODEGEN.md#the-boostsml-template)).
