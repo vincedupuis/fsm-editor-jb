@@ -148,81 +148,121 @@ Example: [Frame.png](conformance/Frame.png) (machine: [Frame.fsm](conformance/Fr
 
 ## Not defined by UML
 
+Each point links to an example, as above. In them, green is what happens here; gray is what UML would also allow but doesn't happen here; red is an error here, and opening the machine shows it as a problem; blue notes give the rule here.
+
 ### Default entry without an initial pseudostate (14.2.3.2, 14.2.3.4.5)
 
 UML leaves undefined what happens when a region is entered by default and has no initial pseudostate: the model may be ill formed, or the composite state treated as a simple state. Here it is an error wherever a region can be entered by default: its state targeted on its border, another region of its state entered explicitly, a fork or an entry point that doesn't reach it, a history with nothing to restore and no default transition, and the machine's top-level regions when it starts.
+
+Example: [DefaultEntry.png](conformance/DefaultEntry.png) (machine: [DefaultEntry.fsm](conformance/DefaultEntry.fsm))
 
 ### Several true guards on a choice or junction (14.2.3.7)
 
 UML leaves undefined which branch is taken when several guards are true. Here the first true branch in file order is taken; `else` is taken last.
 
+Example: [SeveralGuards.png](conformance/SeveralGuards.png) (machine: [SeveralGuards.fsm](conformance/SeveralGuards.fsm))
+
 ### Conflicting transitions (14.2.3.9.3, 14.2.3.9.4)
 
 UML leaves undefined which of two conflicting transitions of the same state fires when both are enabled. Here, when several transitions of a state are enabled, the first in file order fires. Two transitions leaving the same state with the same trigger and no guard are an error, and so are several completion transitions without guards.
+
+Example: [Conflicts.png](conformance/Conflicts.png) (machine: [Conflicts.fsm](conformance/Conflicts.fsm))
 
 ### One event in several orthogonal regions (14.2.3.9.1)
 
 UML leaves undefined the order of the transitions an event fires in orthogonal regions, and which of two conflicting ones fires when neither has priority. Here they fire in the order of their regions: top to bottom, or left to right, a submachine's transitions at its submachine state's place. Their guards are all evaluated before any of them fires, a submachine's included. When two of them leave a same state, for instance one leaving the state that holds the regions while the other stays inside its own region, only the first in that order fires. Two without guards, one of them at least leaving the state holding the regions, are an error.
 
+Example: [RegionsEvent.png](conformance/RegionsEvent.png) (machine: [RegionsEvent.fsm](conformance/RegionsEvent.fsm))
+
 ### Simultaneous completion events (14.2.3.8.3)
 
 UML leaves undefined the order of completion events that occur together in orthogonal regions. Here they are processed in the order their states completed, all before the next event.
+
+Example: [SimultaneousCompletions.png](conformance/SimultaneousCompletions.png) (machine: [SimultaneousCompletions.fsm](conformance/SimultaneousCompletions.fsm))
 
 ### Order of events (14.2.3.9.1, 14.2.3.8)
 
 UML leaves undefined the order of dispatching events, and the duration of a transition. Here events are processed first in, first out: an event sent from an action goes after the events already waiting, and deferred events, in the order they arrived, are dispatched again as soon as the machine is in a configuration that no longer defers them, after the completion events and before the other waiting events. A transition takes the time its actions take; events and timers that occur meanwhile wait in the queue.
 
+Example: [EventOrder.png](conformance/EventOrder.png) (machine: [EventOrder.fsm](conformance/EventOrder.fsm))
+
 ### Deferred events and enclosing states (14.2.3.4.4, 14.5.9.6)
 
 UML gives two readings when a state defers an event that a transition of an enclosing state takes. Here the deferring state has priority, as a substate does: the event is deferred.
+
+Example: [DeferEnclosing.png](conformance/DeferEnclosing.png) (machine: [DeferEnclosing.fsm](conformance/DeferEnclosing.fsm))
 
 ### Deferred events and orthogonal regions (14.2.3.4.4, 14.5.9.6)
 
 UML doesn't say what becomes of an event that one region defers while another region takes it. Here the region that takes it consumes it: it isn't kept for the region that deferred it.
 
+Example: [DeferRegions.png](conformance/DeferRegions.png) (machine: [DeferRegions.fsm](conformance/DeferRegions.fsm))
+
 ### Internal transitions and transitions of substates (14.2.3.9.3, 14.2.3.9.4)
 
 UML says that an internal transition conflicts only with the transitions that leave its state, and that only transitions in mutually orthogonal regions fire together. Here, when a state's internal transition and a transition of one of its substates take the same event, only the substate's fires, as a substate's transition has priority. So it is for a state's local transition into one of its regions and a transition of a substate in another region.
+
+Example: [InternalSubstate.png](conformance/InternalSubstate.png) (machine: [InternalSubstate.fsm](conformance/InternalSubstate.fsm))
 
 ### Entering and leaving orthogonal regions (14.2.3.4.5, 14.2.3.4.6)
 
 UML doesn't order the regions of a state when it is entered or left. Here they are entered, and left, in the order of the regions: top to bottom, or left to right. An entry point with several transitions works as a fork.
 
+Example: [RegionOrder.png](conformance/RegionOrder.png) (machine: [RegionOrder.fsm](conformance/RegionOrder.fsm))
+
 ### Local transitions of a state with several regions (14.2.3.8.2)
 
 UML says that a local transition runs the exit behaviors of the source's active substates and the entry behaviors of its target, but not those of the state containing them, and doesn't say which regions it leaves when that state has several. Here only the region holding the target is left and entered again; the other regions keep their states.
+
+Example: [LocalRegions.png](conformance/LocalRegions.png) (machine: [LocalRegions.fsm](conformance/LocalRegions.fsm))
 
 ### Fork branches (14.2.3.8.4)
 
 UML executes the effects of a fork's branches, at least conceptually, concurrently. Here they run in the order of the fork's outgoing transitions in the file, then the targets are entered in the order of their regions: top to bottom, or left to right.
 
+Example: [ForkBranches.png](conformance/ForkBranches.png) (machine: [ForkBranches.fsm](conformance/ForkBranches.fsm))
+
 ### Joins (14.2.3.7, 14.2.3.8.4)
 
 UML forbids triggers on the transitions entering a join, so they are completion transitions, and leaves undefined what becomes of a source state's completion while the others have not completed. Here it waits: the join fires once all its source states have completed.
+
+Example: [Joins.png](conformance/Joins.png) (machine: [Joins.fsm](conformance/Joins.fsm))
 
 ### A state machine run by itself (14.2.3.5)
 
 UML defines a state machine's entry and exit points through the submachine states that use it. Here a machine run by itself can also be started through one of its entry points, and on reaching one of its exit points it leaves its states and reports which point it left through.
 
+Example: [RunAlone.png](conformance/RunAlone.png) (machine: [RunAlone.fsm](conformance/RunAlone.fsm))
+
 ### Protocol state machine interpretation (14.4.3.1)
 
 UML allows a declarative reading (a contract for the callers) or an executable one (the machine receives the calls). Here it is executable: the machine receives the events, and one it doesn't allow is reported as a violation.
+
+Example: [ProtocolExecutable.png](conformance/ProtocolExecutable.png) (machine: [ProtocolExecutable.fsm](conformance/ProtocolExecutable.fsm))
 
 ### Submachines of the other kind (14.4.3.1)
 
 UML lets protocol state machines use submachines, without saying whether a behavioral state machine can be one, or a protocol state machine the submachine of a behavioral one. Here both are allowed, and each machine keeps the rules of its own kind: a behavioral submachine runs its behaviors and actions, a protocol one reports the events and preconditions it doesn't allow.
 
+Example: [OtherKind.png](conformance/OtherKind.png) (machine: [OtherKind.fsm](conformance/OtherKind.fsm))
+
 ### Unexpected events in a protocol state machine (14.4.3.2.1)
 
 UML leaves undefined what happens when an event matches no transition of the current state, or only transitions whose preconditions are false, and calls it a precondition violation. Here it is reported as a precondition violation, except for a deferred event. An event that no transition names is allowed in every state (14.4.3.2.3). With several regions, an event is a violation only when no region takes it.
+
+Example: [UnexpectedEvents.png](conformance/UnexpectedEvents.png) (machine: [UnexpectedEvents.fsm](conformance/UnexpectedEvents.fsm))
 
 ### False postconditions and state invariants (14.4.3.2.2, 14.5.9.6)
 
 UML leaves undefined what happens when a postcondition or a state invariant is false. Here invariants are checked after every step, and postconditions after their transition; a false one is reported as a constraint violation, and the machine stays in the state it reached.
 
+Example: [FalseConditions.png](conformance/FalseConditions.png) (machine: [FalseConditions.fsm](conformance/FalseConditions.fsm))
+
 ### Other triggers in a protocol state machine (14.4.3.2.4)
 
 UML leaves undefined the meaning of triggers that aren't operation calls. Here time events and completion transitions behave as in a behavioral state machine, and are never a violation.
+
+Example: [ProtocolTriggers.png](conformance/ProtocolTriggers.png) (machine: [ProtocolTriggers.fsm](conformance/ProtocolTriggers.fsm))
 
 ## Not supported
 
