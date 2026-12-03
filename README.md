@@ -83,7 +83,7 @@ Actions (**Tools › FSM Editor**, and the context menus of `.fsm` files in the 
 
 ## Files
 
-A machine `Order` is `Order.fsm`, the model, and `Order.fsm.layout` beside it, the drawing. Both are JSON, and the diagram edits them together: moving an element changes only the layout file, and undo and saving cover both. Renaming or moving `Order.fsm` in the IDE takes `Order.fsm.layout` with it. The model file is meant to be read, reviewed and edited by hand, in the Text tab, which checks it against the format's JSON Schema (the layout file's text editor uses the layout file's schema):
+A machine `Order` is `Order.fsm`, the model, and `Order.fsm.layout` beside it, the drawing. Both are JSON, and the diagram edits them together: moving an element changes only the layout file, and undo and saving cover both. Renaming or moving `Order.fsm` in the IDE takes `Order.fsm.layout` with it. Saving a machine renamed in the diagram (its *Name*) renames its two files after it, and the machines using it as a submachine follow. The model file is meant to be read, reviewed and edited by hand, in the Text tab, which checks it against the format's JSON Schema (the layout file's text editor uses the layout file's schema):
 
 ```json
 {

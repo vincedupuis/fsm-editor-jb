@@ -48,6 +48,11 @@ format, with the generated name of the unnamed state
 ### layout-follows-rename
 Renaming or moving `Rename.fsm` through the IDE renames or moves `Rename.fsm.layout` with it.
 
+### files-follow-name
+In a copy `Pay.fsm` of `Payment` (with its layout file), used as a submachine by a copy `Shop.fsm` of `Order`, changing
+the machine's name to `Checkout` and saving renames the two files `Checkout.fsm` and `Checkout.fsm.layout`, and
+`Shop.fsm`'s submachine path becomes `Checkout.fsm`.
+
 ### new-state-machine
 The IDE's New File (or New Item) › State Machine creates a machine from the template and opens it in the diagram.
 

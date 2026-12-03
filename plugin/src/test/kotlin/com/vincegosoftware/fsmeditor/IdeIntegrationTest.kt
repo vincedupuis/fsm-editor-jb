@@ -90,6 +90,22 @@ class IdeIntegrationTest : BasePlatformTestCase() {
         assertNull(folder.parent.findChild("Renamed.fsm.layout"))
     }
 
+    @Scenario("files-follow-name")
+    fun testTheFilesFollowTheMachinesName() {
+        myFixture.addFileToProject("Shop.fsm", File(examples, "Order.fsm").readText().replace("\"submachine\": \"Payment.fsm\"", "\"submachine\": \"Pay.fsm\""))
+        myFixture.addFileToProject("Shop.fsm.layout", File(examples, "Order.fsm.layout").readText())
+        val pay = open("Pay.fsm", File(examples, "Payment.fsm").readText(), File(examples, "Payment.fsm.layout").readText())
+        val folder = pay.file.parent
+        val session = pay.pane.panel.session!!
+        session.model.name = "Checkout"
+        session.commit()
+        waitFor("the new name in the document") { documentText(pay.file)!!.contains("\"name\": \"Checkout\"") }
+        FileDocumentManager.getInstance().saveAllDocuments()
+        waitFor("the files renamed") { folder.findChild("Checkout.fsm") != null && folder.findChild("Checkout.fsm.layout") != null && folder.findChild("Pay.fsm") == null && folder.findChild("Pay.fsm.layout") == null }
+        assertTrue(disk(folder.findChild("Checkout.fsm"))!!.contains("\"name\": \"Checkout\""))
+        waitFor("Shop.fsm uses Checkout.fsm") { disk(folder.findChild("Shop.fsm"))!!.contains("\"submachine\": \"Checkout.fsm\"") }
+    }
+
     private fun open(name: String, text: String, layout: String? = null): FsmFileEditor {
         if (layout != null) myFixture.addFileToProject("$name.layout", layout)
         val file = myFixture.addFileToProject(name, text).virtualFile

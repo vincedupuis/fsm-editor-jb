@@ -167,6 +167,23 @@ object Hrefs {
     /** The full path of a submachine path of [documentFile]. */
     fun resolvePath(documentFile: String, path: String): String = full(joinFull(full(documentFile).parent.toString(), path)).toString()
 
+    private val submachinePath = Regex("""("submachine"\s*:\s*)("(?:[^"\\]|\\.)*")""")
+
+    /**
+     * The text of the model file [documentFile] with its submachine paths that lead to [from] leading to [to] instead
+     * (full paths), the rest of the text unchanged; [text] itself when none leads there.
+     */
+    fun retarget(text: String, documentFile: String, from: String, to: String): String =
+        submachinePath.replace(text) { m ->
+            val path = try {
+                PlainJson.parse(m.groupValues[2]) as? String
+            } catch (_: PlainJson.FormatException) {
+                null
+            }
+            if (path.isNullOrEmpty() || !samePath(resolvePath(documentFile, path), from)) m.value
+            else m.groupValues[1] + PlainJson.quote(forFile(documentFile, to))
+        }
+
     /** The file (full path) and element id an old file's href points to, relative to [documentFile]. */
     fun resolve(documentFile: String, href: String): Pair<String, String> {
         val hash = href.indexOf('#')
