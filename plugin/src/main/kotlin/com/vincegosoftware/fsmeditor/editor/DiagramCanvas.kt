@@ -232,8 +232,6 @@ class DiagramCanvas(private val editor: EditorPanel) : JComponent(), UiDataProvi
         when (tool) {
             "transition" -> editor.toast("Drag from a source to a target. Esc to cancel.")
             "region" -> editor.toast("Click a state to add a region to it.")
-            "entryPoint", "exitPoint" -> editor.toast("Click a state's border, or empty canvas for a connection point of the state machine itself.")
-            "connectionPointRef" -> editor.toast("Click the border of a submachine state.")
         }
     }
 
