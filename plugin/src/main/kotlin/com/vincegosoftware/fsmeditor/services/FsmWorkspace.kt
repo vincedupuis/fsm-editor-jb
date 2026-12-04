@@ -199,7 +199,7 @@ class FsmWorkspace(private val project: Project) : Disposable {
         return if (p.startsWith("$base/")) p.substring(base.length + 1) else path
     }
 
-    /** The *.fsm files of the project (skipping excluded and tool folders). Read action. */
+    /** The *.fsm files of the project (skipping excluded, build output and tool folders). Read action. */
     fun findMachineFiles(): List<VirtualFile> {
         val output = ArrayList<VirtualFile>()
         val index = ProjectFileIndex.getInstance(project)
@@ -214,7 +214,7 @@ class FsmWorkspace(private val project: Project) : Disposable {
                     ProgressManager.checkCanceled()
                     if (output.size >= MAX_FILES) return false
                     if (file.isDirectory) {
-                        return file == root || (file.name !in SKIPPED_FOLDERS && !file.name.startsWith(".") && !index.isExcluded(file))
+                        return file == root || (file.name !in SKIPPED_FOLDERS && !index.isExcluded(file))
                     }
                     if (FsmDocuments.isFsm(file) && output.none { it == file }) output.add(file)
                     return true
@@ -253,7 +253,11 @@ class FsmWorkspace(private val project: Project) : Disposable {
     companion object {
         private const val MAX_FILES = 500
         private val VALID_NAME = Regex("[A-Za-z_][A-Za-z0-9_]*")
-        private val SKIPPED_FOLDERS = setOf("bin", "obj", "node_modules", "packages", "build", "out", "dist", "target")
+        private val SKIPPED_FOLDERS = setOf(
+            "bin", "obj", "node_modules", "packages", "build", "out", "dist", "target",
+            // Tool folders; other hidden folders are searched (as VS Code does).
+            ".git", ".svn", ".hg", ".vs", ".vscode", ".idea", ".gradle",
+        )
 
         fun getInstance(project: Project): FsmWorkspace = project.service()
     }
