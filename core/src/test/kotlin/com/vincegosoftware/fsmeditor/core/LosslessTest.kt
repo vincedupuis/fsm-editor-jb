@@ -153,12 +153,12 @@ class LosslessTest {
     }
 
     @Test
-    fun drawsNoTransitionFromAnEntryPointOutOfItsStateFromAnExitPointIntoItOrFromTheMachinesExitPoint() {
-        // A (A → ch* on go), ch* ([else] → A), C (its points in and out, X inside), the machine's exit point stop.
+    fun drawsNoTransitionFromAnEntryPointOutOfItsStateFromAnExitPointIntoItFromTheMachinesExitPointOrIntoItsEntryPoint() {
+        // A (A → ch* on go), ch* ([else] → A), C (its points in and out, X inside), the machine's points start (→ A) and stop.
         val f = Fixture(
             """
             { "version": 1, "name": "M", "type": "behavioral",
-              "points": [ { "name": "stop", "type": "exitPoint" } ],
+              "points": [ { "name": "start", "type": "entryPoint", "transitions": [ { "type": "local", "target": "A" } ] }, { "name": "stop", "type": "exitPoint" } ],
               "initial": { "target": "A" },
               "elements": [
                 { "name": "A", "type": "state", "transitions": [ { "type": "external", "trigger": "go", "target": "ch*" } ] },
@@ -177,6 +177,9 @@ class LosslessTest {
         assertTrue(f.s.canConnect(v("C.out"), "C"))
         assertTrue(f.s.canConnect(v("C.out"), "C.in"))
         assertFalse(f.s.canStartFrom(v("M.stop")))
+        // The machine's entry point is entered through a submachine state's reference, never from inside.
+        assertFalse(f.s.canConnect(v("A"), "M.start"))
+        assertFalse(f.s.canReverse(f.leaving(v("M.start"))[0]))
         // The [else] branch can't be reversed: A would be its source.
         assertFalse(f.s.canReverse(f.leaving(v("ch*"))[0]))
         // The entry point swapped for an exit point: in and out then both leave C.

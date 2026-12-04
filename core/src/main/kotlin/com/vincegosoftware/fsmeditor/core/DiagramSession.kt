@@ -577,6 +577,8 @@ class DiagramSession(model: FsmModel) {
             "The sources of a join are in different orthogonal regions."
         source.type == VertexType.ExitPoint && index.vertex(source.parent) == null ->
             "An exit point of the state machine has no outgoing transitions: the submachine state using it continues from its reference."
+        target.type == VertexType.EntryPoint && index.vertex(target.parent) == null ->
+            "An entry point of the state machine has no incoming transitions: the submachine state using it enters through its reference."
         source.type == VertexType.EntryPoint && index.vertex(source.parent) != null && !index.isInside(target, source.parent) ->
             "A transition leaving an entry point goes to a vertex inside its state."
         // Back into the same state, as an external self-transition may (14.2.4.9): an exit point to its state or one of its
