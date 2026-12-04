@@ -228,6 +228,12 @@ UML forbids triggers on the transitions entering a join, so they are completion 
 
 Example: [Joins.png](conformance/Joins.png) (machine: [Joins.fsm](conformance/Joins.fsm))
 
+### Exit points reached from several sources of one region (14.2.3.7)
+
+UML makes an exit point reached from orthogonal regions act as a join, and leaves undefined what becomes of two sources in one region, which are never active together. Here the exit point waits for one source of each region that has sources: it fires once one of them in each of these regions has completed.
+
+Example: [ExitPointJoins.png](conformance/ExitPointJoins.png) (machine: [ExitPointJoins.fsm](conformance/ExitPointJoins.fsm))
+
 ### A state machine run by itself (14.2.3.5)
 
 UML defines a state machine's entry and exit points through the submachine states that use it. Here a machine run by itself can also be started through one of its entry points, and on reaching one of its exit points it leaves its states and reports which point it left through.
