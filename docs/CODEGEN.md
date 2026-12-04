@@ -14,7 +14,7 @@ Handlebars templates (`.hbs`), which earlier versions used, are no longer suppor
 
 Run **Generate Code...** from the diagram toolbar (**Code**), the context menu of a `.fsm` file in the Project view, the context menu of the editor tab, or **Tools › FSM Editor**. A dialog asks for:
 
-1. **The template**: the templates bundled with `fsm` (`ts` and `sml`, as *bundled template*), any `*.jinja` file of the project, or **Browse...**.
+1. **The template**: the templates bundled with `fsm` (`ts` and `sml`, as *bundled template*), the last one used, or **Browse...** for any `*.jinja` file.
 2. **The output folder.** Generated files are overwritten every time.
 
 The last template, and the last output folder of each machine, are remembered.

@@ -9,8 +9,6 @@ import com.intellij.ide.util.PropertiesComponent
 import com.intellij.notification.NotificationGroupManager
 import com.intellij.notification.NotificationType
 import com.intellij.openapi.Disposable
-import com.intellij.openapi.application.ApplicationManager
-import com.intellij.openapi.util.Computable
 import com.intellij.openapi.components.Service
 import com.intellij.openapi.components.service
 import com.intellij.openapi.fileEditor.FileDocumentManager
@@ -20,9 +18,7 @@ import com.intellij.openapi.project.Project
 import com.intellij.openapi.ui.Messages
 import com.intellij.openapi.util.Disposer
 import com.intellij.openapi.vfs.LocalFileSystem
-import com.intellij.openapi.vfs.VfsUtilCore
 import com.intellij.openapi.vfs.VirtualFile
-import com.intellij.openapi.vfs.VirtualFileVisitor
 import com.intellij.openapi.wm.ToolWindow
 import com.intellij.openapi.wm.ToolWindowFactory
 import com.intellij.openapi.project.DumbAware
@@ -44,24 +40,14 @@ import java.time.format.DateTimeFormatter
 object CodeGeneration {
     private const val OUT_KEY = "fsmEditor.codegen.out."
 
-    /** Templates offered for a machine: the bundled ones, then the *.jinja files of the project. */
-    private fun templateChoices(project: Project): List<TemplateChoice> {
+    /** Templates offered for a machine: the bundled ones, then the last one used. The project isn't searched. */
+    private fun templateChoices(project: Project, lastTemplate: String): List<TemplateChoice> {
         val choices = CodeGenerator.bundledTemplates().map { TemplateChoice(it.path, it.nameWithoutExtension, "bundled template") }.toMutableList()
-        val workspace = FsmWorkspace.getInstance(project)
-        val found = ApplicationManager.getApplication().runReadAction(Computable {
-            val output = ArrayList<VirtualFile>()
-            val base = project.basePath?.let { LocalFileSystem.getInstance().findFileByPath(it) } ?: return@Computable output
-            VfsUtilCore.visitChildrenRecursively(base, object : VirtualFileVisitor<Unit>() {
-                override fun visitFile(file: VirtualFile): Boolean {
-                    if (output.size >= 50) return false
-                    if (file.isDirectory) return file == base || (!file.name.startsWith(".") && file.name !in setOf("node_modules", "build", "out", "bin", "obj", "dist"))
-                    if (file.extension == "jinja") output.add(file)
-                    return true
-                }
-            })
-            output
-        })
-        choices.addAll(found.sortedBy { it.path.lowercase() }.map { TemplateChoice(it.path, it.nameWithoutExtension, workspace.display(it.path)) })
+        // Moved or deleted: Browse finds it.
+        val last = File(lastTemplate)
+        if (lastTemplate.isNotEmpty() && last.isFile && choices.none { File(it.path) == last }) {
+            choices.add(TemplateChoice(last.path, last.nameWithoutExtension, FsmWorkspace.getInstance(project).display(last.path)))
+        }
         return choices
     }
 
@@ -74,7 +60,7 @@ object CodeGeneration {
         val properties = PropertiesComponent.getInstance(project)
         val outKey = OUT_KEY + source.path
         val lastOut = properties.getValue(outKey) ?: source.parent.path
-        val dialog = GenerateCodeDialog(project, source.nameWithoutExtension, templateChoices(project), settings.lastTemplate, lastOut)
+        val dialog = GenerateCodeDialog(project, source.nameWithoutExtension, templateChoices(project, settings.lastTemplate), settings.lastTemplate, lastOut)
         if (!dialog.showAndGet()) return
         val (template, output) = dialog.result
         settings.lastTemplate = template

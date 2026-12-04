@@ -76,7 +76,7 @@ class GenerateCodeDialog(
         templates.add(JBScrollPane(list).apply { preferredSize = Dimension(JBUI.scale(480), JBUI.scale(150)) }, BorderLayout.CENTER)
         templates.add(JPanel(BorderLayout()).apply { add(browse, BorderLayout.WEST) }, BorderLayout.SOUTH)
         return FormBuilder.createFormBuilder()
-            .addComponent(JBLabel("Template (bundled templates, *.jinja files of the project, or Browse):"))
+            .addComponent(JBLabel("Template (bundled templates, the last one used, or Browse):"))
             .addComponent(templates)
             .addVerticalGap(JBUI.scale(8))
             .addComponent(JBLabel("Output folder (generated files are overwritten):"))
