@@ -121,7 +121,7 @@ Beyond the [text syntax](#text-syntax), the validator checks the following. Ever
 
 **Transitions**
 - ✕ Source and target exist. Comments are not connected by transitions.
-- ✕ An internal transition starts and ends on the same state. A local transition goes from a composite state (or entry point) to a vertex it contains, not to the state itself.
+- ✕ An internal transition starts and ends on the same state. A local transition goes from a composite state (or entry point) to a vertex it contains, not to the state itself or one of its entry points.
 - ✕ A transition doesn't go from one orthogonal region of a state to another (nor between the machine's top-level regions).
 - ✕ Time triggers are only on transitions leaving a state *(tool)*.
 - The editor offers triggers only on transitions leaving a state and not entering a join, and guards (preconditions, in a protocol state machine) only where they count: not on transitions leaving a fork or an entry point, or entering a join. It draws no transition these rules refuse.
