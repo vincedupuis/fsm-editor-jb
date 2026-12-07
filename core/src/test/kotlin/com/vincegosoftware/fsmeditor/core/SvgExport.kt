@@ -1,15 +1,12 @@
 package com.vincegosoftware.fsmeditor.core
 
-import kotlin.math.atan2
 import kotlin.math.ceil
-import kotlin.math.cos
 import kotlin.math.max
 import kotlin.math.min
-import kotlin.math.sin
 
 /**
- * Standalone SVG drawing of a diagram, cropped to its content, in a light
- * theme whatever the editor theme. It draws the same shapes as the canvas.
+ * The canvas's drawing ([Geometry]) as a standalone SVG document, cropped to its content, in a light theme:
+ * [GeometryTest] compares it with fsm-cli's drawings. The SVG and PNG exports are fsm-cli's ([Images]).
  */
 object SvgExport {
     private const val CSS = """
@@ -209,14 +206,6 @@ text{font-family:-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;fill:#1f1f1
         sb.append("</g>")
     }
 
-    /** Arrow head (its two side points) at [b] for a line coming from [a]. */
-    fun arrowHead(a: PointD, b: PointD): Pair<PointD, PointD> {
-        val ang = atan2(b.y - a.y, b.x - a.x)
-        val l = 10.0
-        val w = 0.42
-        return PointD(b.x - l * cos(ang - w), b.y - l * sin(ang - w)) to PointD(b.x - l * cos(ang + w), b.y - l * sin(ang + w))
-    }
-
     private fun transitionShape(sb: StringBuilder, ix: ModelIndex, model: FsmModel, t: Transition) {
         if (!Geometry.isDrawn(ix, t)) return
         val pts = Geometry.route(ix, t) ?: return
@@ -230,7 +219,7 @@ text{font-family:-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;fill:#1f1f1
             // The target names nothing: a marker instead of an arrow head.
             sb.append("<circle class=\"dangling\" cx=\"${f1(b.x)}\" cy=\"${f1(b.y)}\" r=\"6\"/><path class=\"dangling\" d=\"M${f1(b.x - 3)},${f1(b.y - 3)} L${f1(b.x + 3)},${f1(b.y + 3)} M${f1(b.x + 3)},${f1(b.y - 3)} L${f1(b.x - 3)},${f1(b.y + 3)}\"/>")
         } else {
-            val (p1, p2) = arrowHead(pts[pts.size - 2], b)
+            val (p1, p2) = Geometry.arrowHead(pts[pts.size - 2], b)
             sb.append("<path class=\"arrow\" d=\"M${f1(p1.x)},${f1(p1.y)} L${f1(b.x)},${f1(b.y)} L${f1(p2.x)},${f1(p2.y)}\"$lineSt/>")
         }
         val lines = Labels.transitionLabelItems(model, t)
@@ -251,41 +240,8 @@ text{font-family:-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;fill:#1f1f1
     }
 
     private fun anchors(sb: StringBuilder, ix: ModelIndex, v: Vertex) {
-        for ((from, to) in anchorLines(ix, v)) {
+        for ((from, to) in Geometry.anchorLines(ix, v)) {
             sb.append("<line class=\"anchor\" x1=\"${f1(from.x)}\" y1=\"${f1(from.y)}\" x2=\"${f1(to.x)}\" y2=\"${f1(to.y)}\"/>")
         }
-    }
-
-    /** The dashed lines (from, to) linking a comment to the elements it annotates. */
-    /** The area of region [id] of a composite state, as a box to draw a comment's anchor to, or null (the machine's regions have none). */
-    private fun regionArea(ix: ModelIndex, id: String): Vertex? {
-        val owner = ix.regionOwner[id] ?: return null
-        val r = Geometry.regionRects(ix.model, owner).firstOrNull { it.id == id } ?: return null
-        return Vertex("", VertexType.State, "", "", r.rect.x, r.rect.y, r.rect.w, r.rect.h)
-    }
-
-    fun anchorLines(ix: ModelIndex, comment: Vertex): List<Pair<PointD, PointD>> {
-        val output = ArrayList<Pair<PointD, PointD>>()
-        for (a in comment.anchors) {
-            // An internal transition drawn in its state's compartment: the line goes to the state; a region: to its area.
-            val target = ix.vertex(a) ?: regionArea(ix, a) ?: ix.transition(a)
-                ?.takeIf { it.kind == TransitionKind.Internal && it.source == it.target }
-                ?.let { ix.vertex(it.source) }?.takeIf { it.type == VertexType.State }
-            var p: PointD? = null
-            if (target != null) {
-                p = target.center
-            } else {
-                val t = ix.transition(a)
-                if (t != null) {
-                    val pts = Geometry.route(ix, t)
-                    if (pts != null) p = Geometry.polylineMid(pts).point
-                }
-            }
-            if (p == null) continue
-            val from = Geometry.clip(comment, p)
-            val to = if (target != null) Geometry.clip(target, from) else p
-            output.add(from to to)
-        }
-        return output
     }
 }

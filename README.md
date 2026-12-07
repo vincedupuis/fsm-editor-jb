@@ -79,7 +79,7 @@ A `.fsm` file opens with two tabs at the bottom of the editor: **Diagram** and *
 - **Shortcuts**: S state, X final, I initial, H history, C choice, J junction, N comment, T transition, R region, G group/ungroup, V/Esc select. Shift+click a tool to keep it active.
 - **Submachines**: Alt+double-click a submachine state, or use the button in its properties, to open the referenced machine.
 
-Actions (**Tools › FSM Editor**, and the context menus of `.fsm` files in the Project view and of the editor tab): *New State Machine...*, *Generate Code...*, *Export as SVG...*, *Export as PNG...* (once the diagram is open), *Open as Text*, *Open in FSM Editor*, *Compare as Diagrams*. *File › New › State Machine* creates a machine (both files) in the selected folder. Both ask the machine's kind, behavioral or protocol, chosen once: the properties panel shows it, and only the `type` of the model file changes it.
+Actions (**Tools › FSM Editor**, and the context menus of `.fsm` files in the Project view and of the editor tab): *New State Machine...*, *Generate Code...*, *Export as SVG...*, *Export as PNG...*, *Open as Text*, *Open in FSM Editor*, *Compare as Diagrams*. *File › New › State Machine* creates a machine (both files) in the selected folder. Both ask the machine's kind, behavioral or protocol, chosen once: the properties panel shows it, and only the `type` of the model file changes it.
 
 ## Files
 
@@ -131,7 +131,7 @@ Install the ZIP with Settings › Plugins › ⚙ › *Install Plugin from Disk.
 
 ### Layout
 
-- `core/` (Kotlin, no IntelliJ dependency): the model (`Model.kt`, its JSON in `ModelJson.kt`), the client of fsm-editor-common's sidecar (`Common.kt`) and what goes through it: the text grammar's checks (`Expressions.kt`), the file format (`Format.kt`, `MachineFiles.kt`), converting files of earlier versions (`Conversion.kt`, `Load.kt`), comparing and merging versions (`Compare.kt`, `Merge.kt`; the panes' logic in `Sessions.kt`), the validator (`Validation.kt`); diagram geometry (`Geometry.kt`, `Labels.kt`), every editing operation of the diagram (`DiagramSession.kt`, `Tools.kt`), SVG export, the clipboard format, submachine resolution (`Workspace.kt`) and the Trace Player's logic (`Trace.kt`)
+- `core/` (Kotlin, no IntelliJ dependency): the model (`Model.kt`, its JSON in `ModelJson.kt`), the client of fsm-editor-common's sidecar (`Common.kt`) and what goes through it: the text grammar's checks (`Expressions.kt`), the file format (`Format.kt`, `MachineFiles.kt`), converting files of earlier versions (`Conversion.kt`, `Load.kt`), comparing and merging versions (`Compare.kt`, `Merge.kt`; the panes' logic in `Sessions.kt`), the validator (`Validation.kt`); diagram geometry (`Geometry.kt`, `Labels.kt`), every editing operation of the diagram (`DiagramSession.kt`, `Tools.kt`), the SVG and PNG exports through the sidecar (`Images.kt`), the clipboard format, submachine resolution (`Workspace.kt`) and the Trace Player's logic (`Trace.kt`)
 - `plugin/`: the IntelliJ Platform plugin
   - `FsmDocuments.kt`: the file types (`.fsm` as JSON, old files as XML), opening files in the diagram or as text, SVG and PNG saving
   - `editor/FsmEditorProvider.kt`, `editor/FsmFileEditor.kt`: the Diagram tab, and the merge of a file with conflicts

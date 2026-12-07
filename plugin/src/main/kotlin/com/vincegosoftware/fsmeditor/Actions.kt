@@ -18,9 +18,7 @@ import com.intellij.openapi.vfs.LocalFileSystem
 import com.intellij.openapi.vfs.VfsUtil
 import com.intellij.openapi.vfs.VirtualFile
 import com.vincegosoftware.fsmeditor.codegen.CodeGeneration
-import com.vincegosoftware.fsmeditor.core.DiagramSession
 import com.vincegosoftware.fsmeditor.core.FsmModel
-import com.vincegosoftware.fsmeditor.core.SvgExport
 import com.vincegosoftware.fsmeditor.core.Load
 import com.vincegosoftware.fsmeditor.core.LoadException
 import com.vincegosoftware.fsmeditor.core.MachineKind
@@ -67,7 +65,8 @@ class GenerateCodeAction : FsmFileAction() {
     }
 }
 
-class ExportSvgAction : FsmFileAction() {
+/** Draws the selected machine as its documents hold it (unsaved changes included), open or not. */
+abstract class ExportImageAction(private val format: String, private val title: String) : FsmFileAction() {
     override fun actionPerformed(e: AnActionEvent) {
         val project = e.project ?: return
         val file = fileOf(e) ?: return
@@ -76,36 +75,16 @@ class ExportSvgAction : FsmFileAction() {
         val model = try {
             Load.loadModel(text, layout)
         } catch (ex: LoadException) {
-            Messages.showErrorDialog(project, "${file.name} is not a readable state machine: ${ex.message}", "Export as SVG")
+            Messages.showErrorDialog(project, "${file.name} is not a readable state machine: ${ex.message}", title)
             return
         }
-        val session = DiagramSession(model)
-        (e.getData(PlatformDataKeys.FILE_EDITOR) as? FsmFileEditor)?.let { editor ->
-            // Names of submachines as the open diagram knows them.
-            editor.pane.panel.session?.let {
-                session.submachines = it.submachines
-                session.machines = it.machines
-            }
-        }
-        FsmDocuments.saveSvg(project, file, SvgExport.export(session))
+        FsmDocuments.saveImage(project, file, model, format)
     }
 }
 
-/** Draws the image with the open diagram, so it needs one: the selected editor's, or one open on the selected file. */
-class ExportPngAction : FsmFileAction() {
-    private fun diagramOf(e: AnActionEvent): FsmFileEditor? {
-        (e.getData(PlatformDataKeys.FILE_EDITOR) as? FsmFileEditor)?.let { return it }
-        val project = e.project ?: return null
-        val file = fileOf(e) ?: return null
-        return FileEditorManager.getInstance(project).getAllEditors(file).filterIsInstance<FsmFileEditor>().firstOrNull()
-    }
+class ExportSvgAction : ExportImageAction("svg", "Export as SVG")
 
-    override fun isApplicable(e: AnActionEvent) = diagramOf(e) != null
-
-    override fun actionPerformed(e: AnActionEvent) {
-        diagramOf(e)?.exportPng()
-    }
-}
+class ExportPngAction : ExportImageAction("png", "Export as PNG")
 
 class OpenAsTextAction : FsmFileAction() {
     override fun isApplicable(e: AnActionEvent): Boolean {

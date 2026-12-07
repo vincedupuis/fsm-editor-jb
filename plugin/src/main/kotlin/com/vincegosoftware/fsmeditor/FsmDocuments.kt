@@ -19,12 +19,13 @@ import com.intellij.openapi.wm.WindowManager
 import com.intellij.psi.FileViewProvider
 import com.intellij.psi.impl.source.xml.XmlFileImpl
 import com.intellij.psi.tree.IFileElementType
+import com.vincegosoftware.fsmeditor.core.CommonException
+import com.vincegosoftware.fsmeditor.core.FsmModel
 import com.vincegosoftware.fsmeditor.core.Hrefs
+import com.vincegosoftware.fsmeditor.core.Images
 import com.vincegosoftware.fsmeditor.editor.FsmFileEditor
-import java.awt.image.BufferedImage
 import java.io.IOException
 import java.nio.file.InvalidPathException
-import javax.imageio.ImageIO
 import javax.swing.Icon
 
 object FsmIcons {
@@ -115,31 +116,22 @@ object FsmDocuments {
         return true
     }
 
-    /** Asks where to save an SVG drawing of [file] and writes it. */
-    fun saveSvg(project: Project, file: VirtualFile, svg: String) {
-        val descriptor = FileSaverDescriptor("Export as SVG", "Save the diagram as an SVG image")
+    /**
+     * Asks where to save a drawing of [file] as an image ([format]: `svg` or `png`), and writes [model] drawn by fsm-cli
+     * ([Images]).
+     */
+    fun saveImage(project: Project, file: VirtualFile, model: FsmModel, format: String) {
+        val name = format.uppercase()
+        val descriptor = FileSaverDescriptor("Export as $name", "Save the diagram as an $name image")
         val target = FileChooserFactory.getInstance().createSaveFileDialog(descriptor, project)
-            .save(file.parent, file.nameWithoutExtension + ".svg") ?: return
+            .save(file.parent, file.nameWithoutExtension + "." + format) ?: return
         try {
-            target.file.writeText(svg, Charsets.UTF_8)
+            target.file.writeBytes(if (format == "png") Images.png(model) else Images.svg(model).toByteArray(Charsets.UTF_8))
             target.getVirtualFile(true)
             WindowManager.getInstance().getStatusBar(project)?.info = "Exported to ${target.file.name}."
-        } catch (e: IOException) {
-            Messages.showErrorDialog(project, e.message ?: e.toString(), "SVG Export Failed")
-        }
-    }
-
-    /** Asks where to save a PNG image of [file] and writes [image]. */
-    fun savePng(project: Project, file: VirtualFile, image: BufferedImage) {
-        val descriptor = FileSaverDescriptor("Export as PNG", "Save the diagram as a PNG image")
-        val target = FileChooserFactory.getInstance().createSaveFileDialog(descriptor, project)
-            .save(file.parent, file.nameWithoutExtension + ".png") ?: return
-        try {
-            if (!ImageIO.write(image, "png", target.file)) throw IOException("No PNG writer is available.")
-            target.getVirtualFile(true)
-            WindowManager.getInstance().getStatusBar(project)?.info = "Exported to ${target.file.name}."
-        } catch (e: IOException) {
-            Messages.showErrorDialog(project, e.message ?: e.toString(), "PNG Export Failed")
+        } catch (e: Exception) {
+            if (e !is IOException && e !is CommonException) throw e
+            Messages.showErrorDialog(project, e.message ?: e.toString(), "$name Export Failed")
         }
     }
 }

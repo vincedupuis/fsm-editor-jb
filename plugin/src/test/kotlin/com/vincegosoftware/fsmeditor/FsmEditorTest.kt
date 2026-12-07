@@ -337,19 +337,19 @@ class FsmEditorTest : BasePlatformTestCase() {
         }
     }
 
-    /** The PNG export: the diagram cropped to its content with a 20 px margin, at twice its size, also written to build/screenshots. */
+    /** The PNG export: fsm-cli's drawing of the diagram's model at twice the SVG's size, also written to build/screenshots. */
     fun testExportsThePngAtTwiceTheSize() {
         val editor = openExample("MediaPlayer.fsm")
-        val panel = editor.panel
-        val session = panel.session!!
-        session.selection = linkedSetOf(session.model.vertices.first().id)
-        val image = panel.exportPng()!!
-        val b = com.vincegosoftware.fsmeditor.core.Geometry.contentBounds(session.index, panel.canvas::labelWidth)
-        assertEquals(kotlin.math.ceil((b.w + 40) * 2).toInt(), image.width)
-        assertEquals(kotlin.math.ceil((b.h + 40) * 2).toInt(), image.height)
+        val model = editor.panel.session!!.model
+        val svg = com.vincegosoftware.fsmeditor.core.Images.svg(model)
+        val png = com.vincegosoftware.fsmeditor.core.Images.png(model)
+        val image = javax.imageio.ImageIO.read(png.inputStream())
+        val (w, h) = listOf("width", "height").map { Regex("<svg [^>]*\\b$it=\"([\\d.]+)\"").find(svg)!!.groupValues[1].toDouble() }
+        assertEquals(Math.round(w * 2).toInt(), image.width)
+        assertEquals(Math.round(h * 2).toInt(), image.height)
         assertEquals(java.awt.Color.WHITE.rgb, image.getRGB(0, 0))
         val out = File(System.getProperty("fsm.screenshots") ?: "build/screenshots").apply { mkdirs() }
-        javax.imageio.ImageIO.write(image, "png", File(out, "MediaPlayer-export.png"))
+        File(out, "MediaPlayer-export.png").writeBytes(png)
     }
 
     /** G on the canvas groups the selection; a selected member shows the group's dotted rectangle (build/screenshots/MediaPlayer-group.png). */

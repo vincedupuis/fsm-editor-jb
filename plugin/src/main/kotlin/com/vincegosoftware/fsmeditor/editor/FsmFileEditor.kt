@@ -72,8 +72,6 @@ class FsmFileEditor(private val project: Project, private val file: VirtualFile)
     /** The Trace Player's highlights of this machine, or null. */
     fun showTrace(view: TraceView?) = pane.showTrace(view)
 
-    fun exportPng() = pane.exportPng()
-
     fun undo() {
         val undo = UndoManager.getInstance(project)
         if (undo.isUndoAvailable(this)) undo.undo(this)

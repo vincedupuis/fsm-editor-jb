@@ -11,6 +11,7 @@ import com.intellij.openapi.fileChooser.FileChooserFactory
 import com.intellij.openapi.fileChooser.FileSaverDescriptor
 import com.intellij.openapi.fileChooser.FileSaverDialog
 import com.intellij.openapi.fileEditor.FileEditor
+import com.intellij.openapi.fileEditor.FileEditorManager
 import com.intellij.openapi.fileEditor.OpenFileDescriptor
 import com.intellij.openapi.fileEditor.TextEditor
 import com.intellij.openapi.project.Project
@@ -308,5 +309,10 @@ class IdeEditorsTest : FileEditorManagerTestCase() {
         val (w, h) = listOf("width", "height").map { Regex("<svg [^>]*\\b$it=\"([\\d.]+)\"").find(svg)!!.groupValues[1].toDouble() }
         assertEquals("the PNG's width, twice the SVG's ($w)", w * 2, png.width.toDouble(), 1.0)
         assertEquals("the PNG's height, twice the SVG's ($h)", h * 2, png.height.toDouble(), 1.0)
+        // A machine whose diagram isn't open, as the Project view's context menu gives it.
+        assertTrue(FileEditorManager.getInstance(project).getAllEditors(file("Payment.fsm")).isEmpty())
+        target = File(dir, "payment.png")
+        perform("FsmEditor.ExportPng", context(CommonDataKeys.VIRTUAL_FILE to file("Payment.fsm")))
+        assertNotNull("a PNG of a machine not open", javax.imageio.ImageIO.read(File(dir, "payment.png")))
     }
 }

@@ -69,21 +69,6 @@ class Theme private constructor(
                 isDark = !JBColor.isBright(),
             ).also { cached = it }
 
-        /** The light colors of the SVG export, whatever the IDE theme: for the PNG export. */
-        val export: Theme by lazy {
-            Theme(
-                background = Color.WHITE,
-                foreground = Color(0x1f, 0x1f, 0x1f),
-                muted = Color(0x6f, 0x6f, 0x6f),
-                accent = Color(0x00, 0x78, 0xd4),
-                panel = Color.WHITE,
-                isDark = false,
-                line = Color(0x33, 0x33, 0x33),
-                stateFill = Color(0xfd, 0xfd, 0xfd),
-                noteFill = Color(0xfb, 0xf3, 0xcf),
-            )
-        }
-
         /** Forgets the colors after a theme or color scheme change. */
         fun reset() {
             cached = null

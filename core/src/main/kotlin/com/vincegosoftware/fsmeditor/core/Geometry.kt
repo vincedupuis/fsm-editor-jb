@@ -1,8 +1,11 @@
 package com.vincegosoftware.fsmeditor.core
 
 import kotlin.math.abs
+import kotlin.math.atan2
+import kotlin.math.cos
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.sin
 import kotlin.math.sqrt
 
 data class RectD(val x: Double, val y: Double, val w: Double, val h: Double) {
@@ -392,8 +395,31 @@ object Geometry {
         return dist(p, PointD(a.x + t * dx, a.y + t * dy))
     }
 
-    /** Estimated width of a transition label in the 11px diagram font. */
-    fun estimateLabelWidth(label: String): Double = label.length * 6.6
+    /**
+     * Estimated width of a text in the 11px diagram font, fsm-cli's (`estimate_width`): 6.6 px a UTF-16 unit, two for a
+     * wide character, none for a mark.
+     */
+    fun estimateLabelWidth(label: String): Double = label.sumOf { if (isWide(it)) 2.0 else if (isMark(it)) 0.0 else 1.0 } * 6.6
+
+    /**
+     * A character of no width of its own: a combining accent, a Hebrew or Arabic vowel point, a Devanagari or Thai vowel
+     * or tone mark, a zero-width space or joiner, a direction mark, a variation selector.
+     */
+    private fun isMark(c: Char): Boolean = c.code.let {
+        it in 0x0300..0x036F || it in 0x0483..0x0489 || it in 0x0591..0x05BD || it == 0x05BF ||
+            it in 0x05C1..0x05C2 || it in 0x05C4..0x05C5 || it == 0x05C7 || it in 0x0610..0x061A ||
+            it in 0x064B..0x065F || it == 0x0670 || it in 0x06D6..0x06DC || it in 0x06DF..0x06E4 ||
+            it in 0x06E7..0x06E8 || it in 0x06EA..0x06ED || it in 0x0900..0x0902 || it == 0x093A || it == 0x093C ||
+            it in 0x0941..0x0948 || it == 0x094D || it in 0x0951..0x0957 || it in 0x0962..0x0963 || it == 0x0E31 ||
+            it in 0x0E34..0x0E3A || it in 0x0E47..0x0E4E || it in 0x200B..0x200F || it in 0xFE00..0xFE0F
+    }
+
+    /** A character twice as wide as a Latin letter: Chinese, Japanese and Korean characters, their punctuation, full-width forms. */
+    private fun isWide(c: Char): Boolean = c.code.let {
+        it in 0x1100..0x115F || it in 0x2E80..0x303E || it in 0x3041..0x33FF || it in 0x3400..0x4DBF ||
+            it in 0x4E00..0x9FFF || it in 0xA000..0xA4CF || it in 0xAC00..0xD7A3 || it in 0xF900..0xFAFF ||
+            it in 0xFE30..0xFE4F || it in 0xFF00..0xFF60 || it in 0xFFE0..0xFFE6
+    }
 
     /**
      * Splits a comment's text into the lines drawn in its box, wrapping at spaces (or inside words too long
@@ -469,7 +495,6 @@ object Geometry {
             .sortedWith(compareBy<Triple<Vertex, Int, Double>> { it.third }.thenBy { it.second })
             .map { it.first }
 
-    /** Whether a transition is drawn as a line (internal transitions are listed in the state instead). */
     /** A transition whose target doesn't exist (a reference that names nothing): drawn as a short arrow ending in a marker. */
     fun isDangling(ix: ModelIndex, t: Transition): Boolean = ix.vertex(t.source) != null && ix.vertex(t.target) == null && t.kind != TransitionKind.Internal
 
@@ -479,6 +504,48 @@ object Geometry {
         return ElementColors.of(if (pseudo) model.transitions.firstOrNull { it.source == v.id }?.color else v.color)
     }
 
+    /** Whether a transition is drawn as a line (internal transitions are listed in the state instead). */
     fun isDrawn(ix: ModelIndex, t: Transition): Boolean =
         !(t.kind == TransitionKind.Internal && t.source == t.target && ix.vertex(t.source)?.type == VertexType.State)
+
+    /** Arrow head (its two side points) at [b] for a line coming from [a]. */
+    fun arrowHead(a: PointD, b: PointD): Pair<PointD, PointD> {
+        val ang = atan2(b.y - a.y, b.x - a.x)
+        val l = 10.0
+        val w = 0.42
+        return PointD(b.x - l * cos(ang - w), b.y - l * sin(ang - w)) to PointD(b.x - l * cos(ang + w), b.y - l * sin(ang + w))
+    }
+
+    /** The area of region [id] of a composite state, as a box to draw a comment's anchor to, or null (the machine's regions have none). */
+    private fun regionArea(ix: ModelIndex, id: String): Vertex? {
+        val owner = ix.regionOwner[id] ?: return null
+        val r = regionRects(ix.model, owner).firstOrNull { it.id == id } ?: return null
+        return Vertex("", VertexType.State, "", "", r.rect.x, r.rect.y, r.rect.w, r.rect.h)
+    }
+
+    /** The dashed lines (from, to) linking a comment to the elements it annotates. */
+    fun anchorLines(ix: ModelIndex, comment: Vertex): List<Pair<PointD, PointD>> {
+        val output = ArrayList<Pair<PointD, PointD>>()
+        for (a in comment.anchors) {
+            // An internal transition drawn in its state's compartment: the line goes to the state; a region: to its area.
+            val target = ix.vertex(a) ?: regionArea(ix, a) ?: ix.transition(a)
+                ?.takeIf { it.kind == TransitionKind.Internal && it.source == it.target }
+                ?.let { ix.vertex(it.source) }?.takeIf { it.type == VertexType.State }
+            var p: PointD? = null
+            if (target != null) {
+                p = target.center
+            } else {
+                val t = ix.transition(a)
+                if (t != null) {
+                    val pts = route(ix, t)
+                    if (pts != null) p = polylineMid(pts).point
+                }
+            }
+            if (p == null) continue
+            val from = clip(comment, p)
+            val to = if (target != null) clip(target, from) else p
+            output.add(from to to)
+        }
+        return output
+    }
 }

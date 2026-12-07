@@ -22,7 +22,6 @@ import com.vincegosoftware.fsmeditor.core.PointKind
 import com.vincegosoftware.fsmeditor.core.RectD
 import com.vincegosoftware.fsmeditor.core.RegionLayout
 import com.vincegosoftware.fsmeditor.core.Severity
-import com.vincegosoftware.fsmeditor.core.SvgExport
 import com.vincegosoftware.fsmeditor.core.TextAnchor
 import com.vincegosoftware.fsmeditor.core.Tools
 import com.vincegosoftware.fsmeditor.core.TraceView
@@ -68,7 +67,6 @@ import javax.swing.SwingUtilities
 import javax.swing.Timer
 import java.awt.image.BufferedImage
 import kotlin.math.abs
-import kotlin.math.ceil
 import kotlin.math.exp
 import kotlin.math.max
 import kotlin.math.min
@@ -255,13 +253,10 @@ class DiagramCanvas(private val editor: EditorPanel) : JComponent(), UiDataProvi
 
     // ---------------------------------------------------------------- rendering
 
-    /** While true, painting draws the diagram for an image: export colors, no selection, problems or drag feedback. */
-    private var exporting = false
+    private val th: Theme get() = Theme.current
 
-    private val th: Theme get() = if (exporting) Theme.export else Theme.current
-
-    /** The Trace Player's highlights, not in exports. */
-    private val trace: TraceView? get() = if (exporting) null else editor.trace
+    /** The Trace Player's highlights. */
+    private val trace: TraceView? get() = editor.trace
 
     override fun paintComponent(g0: Graphics) {
         val g = g0.create() as Graphics2D
@@ -291,38 +286,6 @@ class DiagramCanvas(private val editor: EditorPanel) : JComponent(), UiDataProvi
         for (v in sorted) drawVertex(g, s, v)
         for (v in sorted.filter { it.type == VertexType.Comment }) drawAnchors(g, s, v)
         for (t in s.model.transitions) drawTransition(g, s, t)
-    }
-
-    /**
-     * The diagram as an image, cropped to its content with a margin like the SVG export and in its colors,
-     * at [scale] times its size (less when a side would exceed [MAX_IMAGE_SIDE] pixels); null without a diagram.
-     */
-    fun exportImage(scale: Double): BufferedImage? {
-        val s = s ?: return null
-        s.reindex()
-        val pad = 20.0
-        val b = Geo.contentBounds(s.index, ::labelWidth)
-        val w = b.w + pad * 2
-        val h = b.h + pad * 2
-        val k = min(scale, MAX_IMAGE_SIDE / max(w, h))
-        val image = BufferedImage(max(1, ceil(w * k).toInt()), max(1, ceil(h * k).toInt()), BufferedImage.TYPE_INT_RGB)
-        val g = image.createGraphics()
-        exporting = true
-        try {
-            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON)
-            g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON)
-            g.setRenderingHint(RenderingHints.KEY_FRACTIONALMETRICS, RenderingHints.VALUE_FRACTIONALMETRICS_ON)
-            g.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL, RenderingHints.VALUE_STROKE_PURE)
-            g.color = th.background
-            g.fillRect(0, 0, image.width, image.height)
-            g.scale(k, k)
-            g.translate(pad - b.x, pad - b.y)
-            drawDiagram(g, s)
-        } finally {
-            exporting = false
-            g.dispose()
-        }
-        return image
     }
 
     private fun drawGrid(g: Graphics2D) {
@@ -375,7 +338,6 @@ class DiagramCanvas(private val editor: EditorPanel) : JComponent(), UiDataProvi
     private enum class IssueLevel { None, Warning, Error }
 
     private fun issueOf(id: String): IssueLevel {
-        if (exporting) return IssueLevel.None
         val list = editor.issuesFor(id)
         if (list.any { it.severity == Severity.Error }) return IssueLevel.Error
         if (list.any { it.severity == Severity.Warning }) return IssueLevel.Warning
@@ -390,9 +352,9 @@ class DiagramCanvas(private val editor: EditorPanel) : JComponent(), UiDataProvi
 
     private fun drawVertex(g: Graphics2D, s: DiagramSession, v: Vertex) {
         val ix = s.index
-        val selected = !exporting && v.id in s.selection
+        val selected = v.id in s.selection
         val issue = issueOf(v.id)
-        val dropTarget = !exporting && drag?.dropState == v.id
+        val dropTarget = drag?.dropState == v.id
 
         // Outline of the element's own shape: its color (an initial or history pseudostate's is its transition's), then
         // selection, warnings and errors, win in that order.
@@ -425,7 +387,7 @@ class DiagramCanvas(private val editor: EditorPanel) : JComponent(), UiDataProvi
         }
         // A diagram diff or merge: the element's mark (added, removed, changed; conflict, merged, resolved).
         var markDash: FloatArray? = null
-        val mark = if (!exporting && !selected) DiffMarks.of(editor.diff, v.id) else null
+        val mark = if (!selected) DiffMarks.of(editor.diff, v.id) else null
         if (mark != null) {
             stroke = mark.color
             shapeWidth = mark.vertexWidth
@@ -516,7 +478,7 @@ class DiagramCanvas(private val editor: EditorPanel) : JComponent(), UiDataProvi
                             else g.line(dashed, sepColor, rr.x, rr.y, rr.x + rr.w, rr.y)
                         }
                         if (Format.shown(region.name).isNotEmpty() && regions.size > 1) drawText(g, rr.x + 6, rr.y + 12, region.name, 10.0, dimText, TextAnchor.Start, italic = true)
-                        if (!exporting && drag?.dropRegion == region.id) {
+                        if (drag?.dropRegion == region.id) {
                             g.color = th.alpha(th.accent, 0.08)
                             g.fill(Rectangle2D.Double(rr.x, rr.y, rr.w, rr.h))
                         }
@@ -636,7 +598,7 @@ class DiagramCanvas(private val editor: EditorPanel) : JComponent(), UiDataProvi
         val ix = s.index
         if (!Geo.isDrawn(ix, t)) return
         val pts = Geo.route(ix, t) ?: return
-        val selected = !exporting && t.id in s.selection
+        val selected = t.id in s.selection
         var color = when (issueOf(t.id)) {
             IssueLevel.Error -> th.mark(th.error)
             IssueLevel.Warning -> th.mark(th.warning)
@@ -644,7 +606,7 @@ class DiagramCanvas(private val editor: EditorPanel) : JComponent(), UiDataProvi
         }
         var width = if (selected) 2.0 else 1.3
         var markDash: FloatArray? = null
-        val mark = if (!exporting && !selected && issueOf(t.id) == IssueLevel.None) DiffMarks.of(editor.diff, t.id) else null
+        val mark = if (!selected && issueOf(t.id) == IssueLevel.None) DiffMarks.of(editor.diff, t.id) else null
         if (mark != null) {
             color = mark.color
             width = mark.transitionWidth
@@ -679,7 +641,7 @@ class DiagramCanvas(private val editor: EditorPanel) : JComponent(), UiDataProvi
             g.draw(Line2D.Double(b.x - 3, b.y - 3, b.x + 3, b.y + 3))
             g.draw(Line2D.Double(b.x + 3, b.y - 3, b.x - 3, b.y + 3))
         } else {
-            val (p1, p2) = SvgExport.arrowHead(pts[pts.size - 2], b)
+            val (p1, p2) = Geo.arrowHead(pts[pts.size - 2], b)
             val arrow = Path2D.Double()
             arrow.moveTo(p1.x, p1.y)
             arrow.lineTo(b.x, b.y)
@@ -696,7 +658,7 @@ class DiagramCanvas(private val editor: EditorPanel) : JComponent(), UiDataProvi
                 val b = drawText(g, lp.x, Geo.labelLineY(lp, i, lines.size), line.second, 11.0, text, lp.anchor, halo = th.background) ?: continue
                 box = box?.createUnion(b) ?: b
             }
-            if (box != null && !exporting) labels.add(box to t.id)
+            if (box != null) labels.add(box to t.id)
         }
         if (selected && s.selection.size == 1) {
             for (p in waypointHandles(s, t)) {
@@ -724,7 +686,7 @@ class DiagramCanvas(private val editor: EditorPanel) : JComponent(), UiDataProvi
     private fun drawAnchors(g: Graphics2D, s: DiagramSession, comment: Vertex) {
         val pen = th.stroke(1.0, floatArrayOf(4f, 3f))
         val color = th.alpha(th.line, 0.7)
-        for ((from, to) in SvgExport.anchorLines(s.index, comment)) g.line(pen, color, from.x, from.y, to.x, to.y)
+        for ((from, to) in Geo.anchorLines(s.index, comment)) g.line(pen, color, from.x, from.y, to.x, to.y)
     }
 
     private fun drawOverlay(g: Graphics2D, s: DiagramSession) {
@@ -1720,9 +1682,6 @@ class DiagramCanvas(private val editor: EditorPanel) : JComponent(), UiDataProvi
 
         /** Prefix of the text a toolbox item drags onto the canvas. */
         const val TOOL_PREFIX = "fsm-editor-tool:"
-
-        /** Largest side of an exported image, in pixels. */
-        const val MAX_IMAGE_SIDE = 16384.0
 
         private const val EXTRACT = "Extract to Submachine…"
         private val CORNERS = listOf("nw", "ne", "sw", "se")

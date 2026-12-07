@@ -36,7 +36,7 @@ tasks.test {
     // plugin/cli by scripts/fetch-common.sh).
     systemProperty("fsm.examples", rootProject.file("examples").absolutePath)
     systemProperty("fsm.cli", rootProject.file("plugin/cli").absolutePath)
-    // The VS Code edition's geometry fixtures and their reference SVGs (its test/unit/fixtures/geometry).
+    // fsm-cli's drawings: machines and their reference SVGs (its tests/drawings).
     systemProperty("fsm.geometry", file("src/test/geometry").absolutePath)
     inputs.dir("src/test/geometry")
     // The VS Code edition's clipboard fixtures (its test/unit/fixtures/clipboard).

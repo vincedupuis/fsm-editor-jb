@@ -1,0 +1,81 @@
+{
+  "machine": "scripts",
+  "select": "*",
+  "clipboard": {
+    "fsmClipboard": 1,
+    "vertices": [
+      {
+        "id": "Scripts.initial",
+        "type": "initial",
+        "name": "",
+        "parent": "Scripts.",
+        "x": 40,
+        "y": 60,
+        "w": 20,
+        "h": 20,
+        "regions": []
+      },
+      {
+        "id": "note1*",
+        "type": "comment",
+        "name": "note1*",
+        "parent": "Scripts.",
+        "x": 40,
+        "y": 160,
+        "w": 200,
+        "h": 120,
+        "regions": [],
+        "text": "宽字符的宽度是拉丁字母的两倍，所以注释会更早换行。Ελληνικά και кириллица. ภาษาไทยที่มีวรรณยุกต์ مَرْحَبًا بِالْعَالَمِ",
+        "anchors": [
+          "空闲"
+        ]
+      },
+      {
+        "id": "空闲",
+        "type": "state",
+        "name": "空闲",
+        "parent": "Scripts.",
+        "x": 100,
+        "y": 40,
+        "w": 120,
+        "h": 60,
+        "regions": [],
+        "entry": "prepare()"
+      },
+      {
+        "id": "재생_中",
+        "type": "state",
+        "name": "재생_中",
+        "parent": "Scripts.",
+        "x": 320,
+        "y": 40,
+        "w": 120,
+        "h": 60,
+        "regions": [],
+        "doActivity": "play()"
+      }
+    ],
+    "transitions": [
+      {
+        "id": "Scripts.initial#1",
+        "source": "Scripts.initial",
+        "target": "空闲",
+        "kind": "external",
+        "triggers": [],
+        "guard": "",
+        "action": ""
+      },
+      {
+        "id": "空闲#1",
+        "source": "空闲",
+        "target": "재생_中",
+        "kind": "external",
+        "triggers": [
+          "start"
+        ],
+        "guard": "",
+        "action": "begin()"
+      }
+    ]
+  }
+}

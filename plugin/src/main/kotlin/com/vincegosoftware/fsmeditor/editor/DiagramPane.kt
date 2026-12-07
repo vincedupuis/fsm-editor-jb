@@ -171,13 +171,11 @@ class DiagramPane(
     override fun showTracePlayer() = TracePlayerService.getInstance(project).show()
 
     override fun exportSvg() {
-        val svg = panel.exportSvg() ?: return
-        FsmDocuments.saveSvg(project, file, svg)
+        FsmDocuments.saveImage(project, file, panel.session?.model ?: return, "svg")
     }
 
     override fun exportPng() {
-        val image = panel.exportPng() ?: return
-        FsmDocuments.savePng(project, file, image)
+        FsmDocuments.saveImage(project, file, panel.session?.model ?: return, "png")
     }
 
     override fun openAsText() = onOpenAsText?.invoke() ?: FsmDocuments.openAsText(project, file)

@@ -44,7 +44,6 @@ import com.vincegosoftware.fsmeditor.core.PointD
 import com.vincegosoftware.fsmeditor.core.RectD
 import com.vincegosoftware.fsmeditor.core.Severity
 import com.vincegosoftware.fsmeditor.core.SubmachineInfo
-import com.vincegosoftware.fsmeditor.core.SvgExport
 import com.vincegosoftware.fsmeditor.core.TextAnchor
 import com.vincegosoftware.fsmeditor.core.Tools
 import com.vincegosoftware.fsmeditor.core.TraceView
@@ -615,11 +614,6 @@ class EditorPanel(private val host: EditorHost) : JPanel(BorderLayout()) {
         canvas.repaint()
         renderStatus()
     }
-
-    fun exportSvg(): String? = session?.let { SvgExport.export(it) }
-
-    /** The diagram as an image at twice its size, in the SVG export's colors. */
-    fun exportPng(): java.awt.image.BufferedImage? = canvas.exportImage(2.0)
 
     // ---------------------------------------------------------------- editing commands
 
