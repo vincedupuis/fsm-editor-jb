@@ -56,7 +56,7 @@ Behaviors and conditions are argument-less function calls (`rewind(); showTime()
 
 Submachine states reuse another state machine file. They're entered and left through connection point references bound to that machine's entry and exit points.
 
-See **[docs/UML-CONFORMANCE.md](docs/UML-CONFORMANCE.md)** for what is supported, different and not supported of UML 2.5.1, and **[docs/REFERENCE.md](docs/REFERENCE.md)** for the text syntax, submachines, the file format, every validation rule, colors and exports.
+See **[fsm-cli's UML-CONFORMANCE.md](https://github.com/vincedupuis/fsm-cli/blob/main/docs/UML-CONFORMANCE.md)** for what is supported, different and not supported of UML 2.5.1, and **[docs/REFERENCE.md](docs/REFERENCE.md)** for the text syntax, submachines, the file format, every validation rule, colors and exports.
 
 ## Using the editor
 

@@ -1,6 +1,6 @@
 # Reference
 
-How to write, reuse, check, store, color and export the state machines of FSM Editor. [UML-CONFORMANCE.md](UML-CONFORMANCE.md) lists what it supports of UML 2.5.1. The file format, rules and messages are the same as in FSM Editor for VS Code and FSM Editor for Visual Studio: the three editors open and save the same files.
+How to write, reuse, check, store, color and export the state machines of FSM Editor. [fsm-cli's UML-CONFORMANCE.md](https://github.com/vincedupuis/fsm-cli/blob/main/docs/UML-CONFORMANCE.md) lists what it supports of UML 2.5.1. The file format, rules and messages are the same as in FSM Editor for VS Code and FSM Editor for Visual Studio: the three editors open and save the same files.
 
 - [Text syntax](#text-syntax)
 - [Submachines and connection point references](#submachines-and-connection-point-references)
