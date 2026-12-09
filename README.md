@@ -56,7 +56,7 @@ Behaviors and conditions are argument-less function calls (`rewind(); showTime()
 
 Submachine states reuse another state machine file. They're entered and left through connection point references bound to that machine's entry and exit points.
 
-See **[fsm-cli's UML-CONFORMANCE.md](https://github.com/vincedupuis/fsm-cli/blob/main/docs/UML-CONFORMANCE.md)** for what is supported, different and not supported of UML 2.5.1, and **[docs/REFERENCE.md](docs/REFERENCE.md)** for the text syntax, submachines, the file format, every validation rule, colors and exports.
+See **[docs/UML-CONFORMANCE.md](docs/UML-CONFORMANCE.md)** for what is supported, different and not supported of UML 2.5.1, and **[docs/REFERENCE.md](docs/REFERENCE.md)** for the text syntax, submachines, the file format, every validation rule, colors and exports.
 
 ## Using the editor
 
@@ -144,4 +144,4 @@ Install the ZIP with Settings › Plugins › ⚙ › *Install Plugin from Disk.
   - `Actions.kt`, `settings/`: actions and Settings › Tools › FSM Editor
 - `core/src/test/`: tests, which run fsm-editor-common's sidecar (copied by `scripts/fetch-common.sh`) and replay its interface's cases
 - `scripts/fetch-common.sh`: copies fsm-editor-common's sidecar, fsm-cli's templates, the schemas and the interface's cases into `plugin/cli`
-- `docs/`: UML conformance and code generation
+- `docs/`: the reference (`REFERENCE.md`), code generation (`CODEGEN.md`), and a copy of fsm-cli's UML conformance (`UML-CONFORMANCE.md`, `conformance/`)

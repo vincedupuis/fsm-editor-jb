@@ -63,7 +63,8 @@ The generated code follows UML's run-to-completion semantics, with these choices
 
 | UML | Generated code |
 | --- | --- |
-| Conflicting transitions in orthogonal regions: the choice among them isn't specified | Every transition the event fires is picked first, a submachine's included; they fire in region order, and of two that leave a same state only the first fires. |
+| Conflicting transitions in orthogonal regions: only one fires, and the choice among them isn't specified | Every transition the event fires is picked first, a submachine's included; they fire in region order, a transition after those whose source it leaves: one staying inside fires before one leaving the state that holds the regions, and both fire. Of two that both leave that state only the first fires. |
+| An exit point reached from several orthogonal regions acts as a join | The first region to reach it leaves the state. |
 | Order of the actions of orthogonal regions isn't specified | Regions are exited and entered in document order. |
 | Junction: static conditional branch | Expanded into one transition per path with the guards combined, so a transition only fires when a complete path is enabled. |
 | Choice with no enabled branch: ill-formed | The generated code throws an error. |
@@ -72,6 +73,6 @@ The generated code follows UML's run-to-completion semantics, with these choices
 | Protocol violations are left to the implementation | `onConstraintViolation('precondition', …)` when an event finds no transition because a precondition is false. Postconditions are checked after the transition, invariants after every step. |
 | Do activities run concurrently with the state | `start…()`/`stop…()` calls. Their end is reported with `activityDone()`, which completes the state. |
 
-The Boost.SML template keeps these semantics: it picks the transitions an event fires, every guard evaluated, before Boost.SML fires them one by one, in region order.
+The Boost.SML template keeps these semantics: it picks the transitions an event fires, every guard evaluated, before Boost.SML fires them one by one, in that order.
 
 It stops with an error, and nothing is written, where Boost.SML can't express the machine: a transition between top-level regions, a local transition of a state with several regions whose target is in more than one of them, or a local completion transition along with a completion transition leaving the state, and names that would not compile (see fsm-cli's [docs/CODEGEN.md](https://github.com/vincedupuis/fsm-cli/blob/main/docs/CODEGEN.md#the-boostsml-template)).

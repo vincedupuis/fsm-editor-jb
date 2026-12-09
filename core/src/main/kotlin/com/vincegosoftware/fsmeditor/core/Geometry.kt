@@ -201,10 +201,57 @@ object Geometry {
         }
     }
 
-    /** An external or local self-transition of a state: a loop with three right angles over one of its corners. */
+    /**
+     * An external or local self-transition of a state: a loop with three right angles over one of its corners, but a
+     * composite state's local one, drawn inside it ([insideRoute]).
+     */
     fun isLoop(ix: ModelIndex, t: Transition): Boolean {
         if (t.source != t.target || t.kind == TransitionKind.Internal) return false
-        return ix.vertex(t.source)?.type == VertexType.State
+        val s = ix.vertex(t.source) ?: return false
+        return s.type == VertexType.State && !(t.kind == TransitionKind.Local && s.regions.isNotEmpty())
+    }
+
+    /**
+     * A transition drawn inside a state along its border, as UML's figure of local transitions draws them (14.2.4.9):
+     * a composite state's local transition to itself, from one of its entry points to the state itself, or a local one
+     * from the state to one of its exit points; null for other transitions. Its bend points are its corners; without
+     * any, it goes in from the border (or the point), along it, and back out: along the bottom edge for the state to
+     * itself, towards the middle of the point's edge for a point.
+     */
+    fun insideRoute(ix: ModelIndex, t: Transition, s: Vertex, g: Vertex): List<PointD>? {
+        val local = t.kind == TransitionKind.Local
+        val selfLocal = s === g && local && s.type == VertexType.State && s.regions.isNotEmpty()
+        val fromPoint = s.type == VertexType.EntryPoint && ix.isBorderVertex(s) && s.parent == g.id
+        val toPoint = local && g.type == VertexType.ExitPoint && ix.isBorderVertex(g) && g.parent == s.id
+        if (!selfLocal && !fromPoint && !toPoint) return null
+        val st = if (fromPoint) g else s
+        val pts = t.points
+        if (pts.isNotEmpty()) {
+            val start = if (fromPoint) clip(s, pts.first()) else borderPoint(st, pts.first())
+            val end = if (toPoint) clip(g, pts.last()) else borderPoint(st, pts.last())
+            return listOf(start) + pts + end
+        }
+        val depth = min(24.0, min(st.h / 3, st.w / 3))
+        val p = if (fromPoint) s else if (toPoint) g else null
+        if (p == null) {
+            val y = st.y + st.h
+            val a = st.x + st.w * 0.3
+            val b = st.x + st.w * 0.55
+            return listOf(PointD(a, y), PointD(a, y - depth), PointD(b, y - depth), PointD(b, y))
+        }
+        // The point's edge, the way into the state from it, and the way along it, towards the edge's middle.
+        val on = borderPoint(st, p.center)
+        val vertical = on.x == st.x || on.x == st.x + st.w
+        val nx = if (vertical) (if (on.x == st.x) 1.0 else -1.0) else 0.0
+        val ny = if (vertical) 0.0 else (if (on.y == st.y) 1.0 else -1.0)
+        val middle = st.center
+        val length = min(48.0, (if (vertical) st.h else st.w) / 3)
+        val ux = if (vertical) 0.0 else (if (middle.x >= on.x) length else -length)
+        val uy = if (vertical) (if (middle.y >= on.y) length else -length) else 0.0
+        val inner = PointD(on.x + nx * depth, on.y + ny * depth)
+        val along = PointD(inner.x + ux, inner.y + uy)
+        val back = PointD(on.x + ux, on.y + uy)
+        return if (fromPoint) listOf(clip(p, inner), inner, along, back) else listOf(back, along, inner, clip(p, inner))
     }
 
     /** Smallest distance between a state and the far corner of its self-transition loop, and between its ends and that corner of the state. */
@@ -280,6 +327,7 @@ object Geometry {
             return listOf(clip(s, bends.firstOrNull() ?: tip)) + bends + tip
         }
         val g = ix.vertex(t.target) ?: return null
+        insideRoute(ix, t, s, g)?.let { return it }
         if (isLoop(ix, t)) return loopRoute(t, s)
         val pts = t.points
         if (s === g && pts.isEmpty()) {

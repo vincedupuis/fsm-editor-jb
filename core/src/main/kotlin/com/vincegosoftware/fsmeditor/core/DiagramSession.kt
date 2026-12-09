@@ -579,8 +579,16 @@ class DiagramSession(model: FsmModel) {
             "An exit point of the state machine has no outgoing transitions: the submachine state using it continues from its reference."
         target.type == VertexType.EntryPoint && index.vertex(target.parent) == null ->
             "An entry point of the state machine has no incoming transitions: the submachine state using it enters through its reference."
-        source.type == VertexType.EntryPoint && index.vertex(source.parent) != null && !index.isInside(target, source.parent) ->
-            "A transition leaving an entry point goes to a vertex inside its state."
+        source.type == VertexType.EntryPoint && index.vertex(source.parent) != null && !index.isInside(target, source.parent) &&
+            target.id != source.parent ->
+            "A transition leaving an entry point goes to a vertex inside its state, or to the state itself."
+        // Its state is left through it: from inside, or from the state itself.
+        target.type == VertexType.ExitPoint && index.vertex(target.parent) != null && source.id != target.parent &&
+            !index.isInside(source, target.parent) ->
+            "A transition entering an exit point comes from inside its state, or from the state itself."
+        // To one of its state's exit points, the state is left at once: that is the entry point's only transition.
+        source.type == VertexType.EntryPoint && index.vertex(source.parent) != null && leadsToOwnExit(source, target, moving) ->
+            "An entry point leading to an exit point of its state has no other transition."
         // Back into the same state, as an external self-transition may (14.2.4.9): an exit point to its state or one of its
         // entry points, and the submachine state or one of its exit references to an entry reference.
         source.type == VertexType.ExitPoint && index.vertex(source.parent) != null && index.isInside(target, source.parent) &&
@@ -780,12 +788,20 @@ class DiagramSession(model: FsmModel) {
     }
 
     /** May a transition from [s] to [g] be local: from a composite state or an entry point to what it contains (not to the state itself)? */
+    /** Whether entry point [source], with another transition to [target], would have a transition to an exit point of its state among others. */
+    private fun leadsToOwnExit(source: Vertex, target: Vertex, moving: Transition?): Boolean {
+        fun ownExit(v: Vertex?) = v != null && v.type == VertexType.ExitPoint && v.parent == source.parent
+        val outs = model.transitions.filter { it.source == source.id && it !== moving }
+        return outs.isNotEmpty() && (ownExit(target) || outs.any { ownExit(index.vertex(it.target)) })
+    }
+
     private fun localOk(s: Vertex?, g: Vertex?): Boolean {
         // The machine's own entry point: everything is inside the machine.
         if (s != null && s.type == VertexType.EntryPoint && index.vertex(s.parent) == null) return g != null
         val container = if (s == null) null else if (s.type == VertexType.EntryPoint) s.parent else s.id
+        // To the state itself, its border, as UML's figure of local transitions draws it (14.2.4.9).
         return s != null && ((s.type == VertexType.State && s.regions.isNotEmpty()) || s.type == VertexType.EntryPoint) &&
-            g != null && container != null && index.isInside(g, container)
+            g != null && container != null && (index.isInside(g, container) || g.id == container)
     }
 
     // ---------------------------------------------------------------- layout

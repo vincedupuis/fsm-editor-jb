@@ -1,0 +1,59 @@
+{
+  "version": 1,
+  "name": "ExitPointRegions",
+  "type": "behavioral",
+  "initial": { "target": "S" },
+  "elements": [
+    { "name": "here*", "type": "comment", "text": "Here, on stop in A1: S is left through out\nat once, with B1 or B2. Or, once b took\nbottom to B2, B2 completes and leaves S\nthrough out, with A1." },
+    { "name": "uml*", "type": "comment", "text": "UML makes an exit point reached from\northogonal regions act as a join: S would\nbe left once both regions reached out." },
+    {
+      "name": "S",
+      "type": "state",
+      "points": [
+        {
+          "name": "out",
+          "type": "exitPoint",
+          "transitions": [
+            { "type": "external", "target": "Done" }
+          ]
+        }
+      ],
+      "regions": [
+        {
+          "name": "top",
+          "initial": { "target": "A1" },
+          "elements": [
+            {
+              "name": "A1",
+              "type": "state",
+              "transitions": [
+                { "type": "external", "trigger": "stop", "action": "halt()", "target": "S.out" }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "bottom",
+          "initial": { "target": "B1" },
+          "elements": [
+            {
+              "name": "B1",
+              "type": "state",
+              "transitions": [
+                { "type": "external", "trigger": "b", "target": "B2" }
+              ]
+            },
+            {
+              "name": "B2",
+              "type": "state",
+              "transitions": [
+                { "type": "external", "target": "S.out" }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    { "name": "Done", "type": "state" }
+  ]
+}

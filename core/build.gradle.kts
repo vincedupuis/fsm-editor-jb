@@ -49,6 +49,9 @@ tasks.test {
     systemProperty("fsm.root", rootProject.projectDir.absolutePath)
     inputs.files(rootProject.files("plugin/src/main/resources/META-INF/plugin.xml", "plugin/build.gradle.kts", "README.md"))
     inputs.dir(rootProject.file("docs"))
+    // fsm-cli's UML conformance (DocsTest), which docs/ copies; FSM_UPDATE_DOCS rewrites the copy.
+    rootProject.file("plugin/cli/docs").takeIf { it.isDirectory }?.let { inputs.dir(it) }
+    inputs.property("updateDocs", System.getenv("FSM_UPDATE_DOCS") ?: "")
     // The sidecar of this machine (plugin/cli/<platform>/, as Common.platform names it), when scripts/fetch-common.sh
     // copied it: from a release's archives, it copies every platform's.
     val platform = System.getProperty("os.name").lowercase().let {

@@ -308,11 +308,14 @@ class FsmModel {
         if (regions.isEmpty()) regions.add(Region("r_root"))
         normalizeGroups()
         val types = vertices.associate { it.id to it.type }
+        val composite = vertices.filter { it.regions.isNotEmpty() }.map { it.id }.toSet()
         for (t in transitions) {
             // A state's self-transition is a loop whose bend points are its three corners, or only its
             // far corner: other numbers of free bend points, from older versions, go back to the default loop.
+            // A composite state's local one is drawn inside it, along its border, with any bend points.
             val n = t.points.size
-            if (t.source == t.target && t.kind != TransitionKind.Internal && types[t.source] == VertexType.State && (n == 2 || n > 3)) {
+            val inside = t.kind == TransitionKind.Local && t.source in composite
+            if (t.source == t.target && t.kind != TransitionKind.Internal && !inside && types[t.source] == VertexType.State && (n == 2 || n > 3)) {
                 t.points.clear()
                 t.labelOffset = null
             }

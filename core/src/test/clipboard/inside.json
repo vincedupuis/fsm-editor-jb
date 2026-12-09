@@ -1,0 +1,228 @@
+{
+  "machine": "inside",
+  "select": "*",
+  "clipboard": {
+    "fsmClipboard": 1,
+    "vertices": [
+      {
+        "id": "Inside.initial",
+        "type": "initial",
+        "name": "",
+        "parent": "Inside.",
+        "x": 20,
+        "y": 120,
+        "w": 20,
+        "h": 20,
+        "regions": []
+      },
+      {
+        "id": "C",
+        "type": "state",
+        "name": "C",
+        "parent": "Inside.",
+        "x": 80,
+        "y": 40,
+        "w": 360,
+        "h": 220,
+        "regions": [
+          {
+            "id": "r*",
+            "name": "r*"
+          }
+        ]
+      },
+      {
+        "id": "C.in",
+        "type": "entryPoint",
+        "name": "in",
+        "parent": "C",
+        "x": 140,
+        "y": 32,
+        "w": 16,
+        "h": 16,
+        "regions": []
+      },
+      {
+        "id": "C.in2",
+        "type": "entryPoint",
+        "name": "in2",
+        "parent": "C",
+        "x": 300,
+        "y": 32,
+        "w": 16,
+        "h": 16,
+        "regions": []
+      },
+      {
+        "id": "C.out",
+        "type": "exitPoint",
+        "name": "out",
+        "parent": "C",
+        "x": 380,
+        "y": 252,
+        "w": 16,
+        "h": 16,
+        "regions": []
+      },
+      {
+        "id": "r*.initial",
+        "type": "initial",
+        "name": "",
+        "parent": "r*",
+        "x": 110,
+        "y": 140,
+        "w": 20,
+        "h": 20,
+        "regions": []
+      },
+      {
+        "id": "A",
+        "type": "state",
+        "name": "A",
+        "parent": "r*",
+        "x": 200,
+        "y": 120,
+        "w": 100,
+        "h": 50,
+        "regions": []
+      },
+      {
+        "id": "Done",
+        "type": "state",
+        "name": "Done",
+        "parent": "Inside.",
+        "x": 540,
+        "y": 120,
+        "w": 100,
+        "h": 50,
+        "regions": []
+      }
+    ],
+    "transitions": [
+      {
+        "id": "Inside.initial#1",
+        "source": "Inside.initial",
+        "target": "C",
+        "kind": "external",
+        "triggers": [],
+        "guard": "",
+        "action": ""
+      },
+      {
+        "id": "C#1",
+        "source": "C",
+        "target": "C",
+        "kind": "local",
+        "triggers": [
+          "reset"
+        ],
+        "guard": "",
+        "action": ""
+      },
+      {
+        "id": "C#2",
+        "source": "C",
+        "target": "C.out",
+        "kind": "local",
+        "triggers": [
+          "quit"
+        ],
+        "guard": "",
+        "action": ""
+      },
+      {
+        "id": "C#3",
+        "source": "C",
+        "target": "C",
+        "kind": "local",
+        "triggers": [
+          "again"
+        ],
+        "guard": "",
+        "action": "",
+        "points": [
+          {
+            "x": 400,
+            "y": 120
+          },
+          {
+            "x": 400,
+            "y": 190
+          }
+        ]
+      },
+      {
+        "id": "C.in#1",
+        "source": "C.in",
+        "target": "C",
+        "kind": "local",
+        "triggers": [],
+        "guard": "",
+        "action": "",
+        "points": [
+          {
+            "x": 140,
+            "y": 80
+          },
+          {
+            "x": 100,
+            "y": 80
+          },
+          {
+            "x": 100,
+            "y": 110
+          }
+        ]
+      },
+      {
+        "id": "C.in2#1",
+        "source": "C.in2",
+        "target": "C.out",
+        "kind": "local",
+        "triggers": [],
+        "guard": "",
+        "action": ""
+      },
+      {
+        "id": "C.out#1",
+        "source": "C.out",
+        "target": "Done",
+        "kind": "external",
+        "triggers": [],
+        "guard": "",
+        "action": ""
+      },
+      {
+        "id": "r*.initial#1",
+        "source": "r*.initial",
+        "target": "A",
+        "kind": "external",
+        "triggers": [],
+        "guard": "",
+        "action": ""
+      },
+      {
+        "id": "Done#1",
+        "source": "Done",
+        "target": "C.in",
+        "kind": "external",
+        "triggers": [
+          "a"
+        ],
+        "guard": "",
+        "action": ""
+      },
+      {
+        "id": "Done#2",
+        "source": "Done",
+        "target": "C.in2",
+        "kind": "external",
+        "triggers": [
+          "b"
+        ],
+        "guard": "",
+        "action": ""
+      }
+    ]
+  }
+}

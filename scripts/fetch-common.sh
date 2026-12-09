@@ -1,14 +1,15 @@
 #!/usr/bin/env bash
 # Copies fsm-editor-common's sidecar into plugin/cli/<platform>/ so the plugin bundles it (plugin/cli is gitignored),
 # with fsm-cli's templates (plugin/cli/templates), the files' JSON Schemas (plugin/cli/schemas, bundled: the text
-# editor checks the files against them) and the interface's cases (plugin/cli/api-cases, which the core tests replay;
-# not bundled). <platform> is darwin-arm64, darwin-x64, linux-arm64, linux-x64 or windows-x64.
+# editor checks the files against them), the interface's cases (plugin/cli/api-cases, which the core tests replay;
+# not bundled) and fsm-cli's UML conformance (plugin/cli/docs, which docs/ copies: the core tests compare them; not
+# bundled). <platform> is darwin-arm64, darwin-x64, linux-arm64, linux-x64 or windows-x64.
 #
 # It is taken from:
 #   - clones of fsm-editor-common and fsm-cli side by side (by default the siblings ../fsm-editor-common and
 #     ../fsm-cli): the sidecar from target/release (under $CARGO_TARGET_DIR when set), for this machine's platform;
 #   - or a folder of an fsm-editor-common release's archives, unpacked: fsm-editor-common-<version>-<platform>/ each
-#     holding the sidecar (every platform found), with templates/, schemas/ and api-cases/ beside them.
+#     holding the sidecar (every platform found), with templates/, schemas/, api-cases/ and docs/ beside them.
 #
 # Usage: scripts/fetch-common.sh [--build] [clone of fsm-editor-common, or folder of release archives]
 #   --build    runs `cargo build --release` in the clone first
@@ -54,6 +55,9 @@ if [ -f "$src/Cargo.toml" ]; then
   cp -R "$cli/templates" "$out/templates"
   cp "$cli/schemas/"*.json "$src/schemas/"*.json "$out/schemas/"
   cp -R "$src/api-cases" "$out/api-cases"
+  mkdir -p "$out/docs"
+  cp "$cli/docs/UML-CONFORMANCE.md" "$out/docs/"
+  cp -R "$cli/docs/conformance" "$out/docs/conformance"
 else
   for dir in "$src"/fsm-editor-common-*-*-*/; do
     [ -d "$dir" ] || continue
@@ -64,6 +68,7 @@ else
   cp -R "$src/templates" "$out/templates"
   cp "$src/schemas/"*.json "$out/schemas/"
   cp -R "$src/api-cases" "$out/api-cases"
+  [ -d "$src/docs" ] && cp -R "$src/docs" "$out/docs"
 fi
 chmod +x "$out"/*/fsm-editor-common 2>/dev/null || true
 ls -d "$out"/*-*/ > /dev/null 2>&1 || echo "No fsm-editor-common sidecar found in $src: build it (cargo build --release, or --build), or pass a folder of unpacked release archives (https://github.com/vincedupuis/fsm-editor-common/releases)." >&2

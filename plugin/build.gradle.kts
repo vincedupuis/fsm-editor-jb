@@ -77,12 +77,12 @@ intellijPlatform {
 // fsm-editor-common's sidecar, in plugin/cli/<platform>, fsm-cli's templates, in plugin/cli/templates, and the files'
 // JSON Schemas, in plugin/cli/schemas (copied by scripts/fetch-common.sh, or unpacked from fsm-editor-common's release
 // archives by the release workflow; gitignored), ship in the plugin's cli/ folder. The interface's cases
-// (plugin/cli/api-cases) are for the tests only.
+// (plugin/cli/api-cases) and fsm-cli's UML conformance (plugin/cli/docs) are for the tests only.
 val cliDir = rootProject.layout.projectDirectory.dir("plugin/cli")
 // Also in the sandboxes of the tests: the plugin laid out as installed (FsmSchemas finds cli/schemas beside its lib/).
 tasks.withType<org.jetbrains.intellij.platform.gradle.tasks.PrepareSandboxTask>().configureEach {
     from(cliDir) {
-        exclude("api-cases/**", "schemas/api.schema.json")
+        exclude("api-cases/**", "docs/**", "schemas/api.schema.json")
         into(intellijPlatform.projectName.map { "$it/cli" })
     }
 }

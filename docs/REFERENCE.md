@@ -1,6 +1,6 @@
 # Reference
 
-How to write, reuse, check, store, color and export the state machines of FSM Editor. [fsm-cli's UML-CONFORMANCE.md](https://github.com/vincedupuis/fsm-cli/blob/main/docs/UML-CONFORMANCE.md) lists what it supports of UML 2.5.1. The file format, rules and messages are the same as in FSM Editor for VS Code and FSM Editor for Visual Studio: the three editors open and save the same files.
+How to write, reuse, check, store, color and export the state machines of FSM Editor. [UML-CONFORMANCE.md](UML-CONFORMANCE.md) lists what it supports of UML 2.5.1. The file format, rules and messages are the same as in FSM Editor for VS Code and FSM Editor for Visual Studio: the three editors open and save the same files.
 
 - [Text syntax](#text-syntax)
 - [Submachines and connection point references](#submachines-and-connection-point-references)
@@ -88,7 +88,7 @@ Beyond the [text syntax](#text-syntax), the validator checks the following. Ever
 
 **Structure**
 - ✕ The machine's context, when it has one, is a name. A protocol state machine has one.
-- ✕ Every element, region (of a state with several; a single region may have one) and point has a name, without spaces or `.` and with `*` only at its end; names are unique in the machine, and point names on their state, which they can't name `initial`, `history` or `deepHistory`. *(tool)* Every vertex is in a known region, or on the border of a state when it's a connection point.
+- ✕ Every element, region (of a state with several; a single region may have one, which follows the same rules) and point has a name, without spaces or `.` and with `*` only at its end; names are unique in the machine, and point names on their state, which they can't name `initial`, `history` or `deepHistory`. *(tool)* Every vertex is in a known region, or on the border of a state when it's a connection point.
 - ✕ A transition's target exists: a reference that names nothing is an error (the diagram draws the transition ending in a marker). A comment anchor that matches nothing is not a problem: its dashed line isn't drawn. A comment can be attached to an element, a transition, a region (its line goes to the region's area) or the machine (no line).
 - ✕ A region contains at most one initial pseudostate, one shallow history and one deep history.
 - ✕ History pseudostates are inside a composite state.
@@ -97,10 +97,10 @@ Beyond the [text syntax](#text-syntax), the validator checks the following. Ever
 - ✕ A submachine state cannot also own regions.
 
 **Pseudostates and final states**
-- ✕ Initial: a target (an `initial` without one, as a just-dropped initial pseudostate is saved, is an error), exactly one outgoing transition, no guard on it, and no incoming transitions. ✕ A history pseudostate's default transition with an action has a target.
+- ✕ Initial: a target (an `initial` without one, as a just-dropped initial pseudostate is saved, is an error), exactly one outgoing transition, no guard on it, and no incoming transitions. Its transition ends inside its region, on every branch (through junctions and choices): leaving it, the region would start again and again. ✕ A history pseudostate's default transition with an action has a target.
 - ✕ Final state: no outgoing transitions, regions or entry/exit/do behaviors.
 - ✕ Terminate: no outgoing transitions.
-- ✕ History: at most one outgoing (default) transition, which targets a vertex inside its region.
+- ✕ History: at most one outgoing (default) transition, which ends inside its region, on every branch.
 - ✕ Fork: exactly one incoming and at least two outgoing transitions, which target states and have no guards (preconditions, in a protocol state machine) or triggers. ✕ Every two targets are in different regions of the innermost state containing both (or of the machine).
 - ✕ Join: at least two incoming transitions, which come from states and have no guards (preconditions, in a protocol state machine) or triggers, and exactly one outgoing transition. ✕ Every two sources are in different regions of the innermost state containing both (or of the machine).
 - ✕ Choice and junction: at least one incoming and one outgoing transition, and at most one `[else]` branch. With several branches, each needs a guard (in a protocol state machine, a precondition). ✕ A choice has an `[else]` branch (unless one of its branches has no guard): it is evaluated after its source was left, and with no branch to take the machine would be stuck. So does a junction or a state's exit point reached after a choice or an exit reference, or after an initial pseudostate, a history pseudostate's default transition, one of the machine's entry points or a join: there is no state to stay in. Elsewhere a junction without one doesn't fire when no guard holds.
@@ -110,23 +110,23 @@ Beyond the [text syntax](#text-syntax), the validator checks the following. Ever
 
 **Entry points, exit points and connection point references**
 - ✕ Entry and exit points are on the border of a state or at the top level of the machine, never on a submachine state. ✕ They are only on composite states.
-- ✕ Transitions leaving an entry point are local. Transitions leaving a state's entry point stay inside the state, one into each of its regions at most (of the machine's regions, for its own entry points). Transitions leaving a state's exit point leave the state, or go back to the state itself or to one of its entry points.
+- ✕ Transitions leaving an entry point are local. Transitions leaving a state's entry point stay inside the state, one into each of its regions at most (of the machine's regions, for its own entry points), or go to the state's own border (its regions start by default) or to one of its exit points (the state is entered and left at once; it is then the entry point's only transition). Transitions entering a state's exit point come from inside the state or from the state itself. Transitions leaving a state's exit point leave the state, or go back to the state itself or to one of its entry points.
 - ✕ Transitions leaving an entry point have no guards (preconditions, in a protocol state machine): all of them are taken.
 - ✕ The machine's own entry points have an outgoing transition, and no incoming ones: they are entered from outside, through a submachine state using the machine. Its exit points have no outgoing transitions. ✕ A state's exit point that transitions enter has an outgoing transition.
 - ✕ The transitions leaving a state's exit point, and those leaving an exit reference, are branches, as a junction's: with several, each needs a guard (in a protocol state machine, a precondition), and at most one is `[else]`. ✕ An exit reference's need an `[else]` branch (unless one has no guard): they are tested once the submachine has left.
-- ✕ An exit point that transitions from several orthogonal regions enter acts as a join: they come from states and have no guards or triggers, and the state is left once a source in each of these regions has completed.
+- An exit point can be entered from several orthogonal regions, with triggers and guards: the first region to reach it leaves the state (UML makes it a join).
 - ✕ A connection point reference is on the border of a submachine state and names an entry or exit point of the referenced machine (by its name), with the matching direction. ✕ Each point is referenced at most once per state.
-- ✕ Entry references only receive transitions, and those come from outside the submachine state, from the state itself or from one of its exit references. Exit references only have outgoing transitions. ✕ An entry reference has an incoming transition, an exit reference an outgoing one.
+- ✕ Entry references only receive transitions, and those come from outside the submachine state, from the state itself or from one of its exit references. Exit references only have outgoing transitions. ✕ An exit reference has an outgoing transition: without one, the machine would have nowhere to go when the submachine leaves through it.
 - ✕ The referenced state machine file exists and contains the referenced machine. ✕ A machine doesn't use itself as a submachine, directly or through other machines.
 
 **Transitions**
 - ✕ Source and target exist. Comments are not connected by transitions.
-- ✕ An internal transition starts and ends on the same state. A local transition goes from a composite state (or entry point) to a vertex it contains, not to the state itself or one of its entry points.
+- ✕ An internal transition starts and ends on the same state. A local transition goes from a composite state (or entry point) to a vertex it contains or to the state itself (its regions start again by default, without the state's exit and entry), not to one of its entry points.
 - ✕ A transition doesn't go from one orthogonal region of a state to another (nor between the machine's top-level regions).
 - ✕ Time triggers are only on transitions leaving a state *(tool)*.
 - The editor offers triggers only on transitions leaving a state and not entering a join, and guards (preconditions, in a protocol state machine) only where they count: not on transitions leaving a fork or an entry point, or entering a join. It draws no transition these rules refuse.
 - ✕ A state doesn't have two transitions on the same trigger without guards (preconditions, in a protocol state machine), nor several completion transitions without guards: which one fires would be arbitrary.
-- ✕ States in orthogonal regions of a state don't take the same event without guards (`all` takes every event) when one of them leaves the state, or leaves it and enters it again: only one could fire.
+- ✕ States in orthogonal regions of a state don't take the same event without guards (`all` takes every event) when both leave the state, to different targets or with different actions: only the first would fire. When one leaves the state and the other stays inside, both fire, the one staying first.
 - ✕ A state test `in(<state>)` names a state of the machine.
 
 **Protocol state machines**
