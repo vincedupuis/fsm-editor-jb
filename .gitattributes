@@ -7,3 +7,5 @@ core/src/test/geometry/** text eol=lf
 core/src/test/clipboard/** text eol=lf
 core/src/test/editing/** text eol=lf
 plugin/src/test/resources/** text eol=lf
+# fsm-cli's UML conformance: its tests compare it byte for byte with fsm-cli's copy, which has LF line ends.
+docs/UML-CONFORMANCE.md text eol=lf
