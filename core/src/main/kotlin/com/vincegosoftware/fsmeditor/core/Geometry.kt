@@ -564,7 +564,7 @@ object Geometry {
         return PointD(b.x - l * cos(ang - w), b.y - l * sin(ang - w)) to PointD(b.x - l * cos(ang + w), b.y - l * sin(ang + w))
     }
 
-    /** The area of region [id] of a composite state, as a box to draw a comment's anchor to, or null (the machine's regions have none). */
+    /** The area of region [id], as a box to draw a comment's anchor to, or null when there is none. */
     private fun regionArea(ix: ModelIndex, id: String): Vertex? {
         val owner = ix.regionOwner[id] ?: return null
         val r = regionRects(ix.model, owner).firstOrNull { it.id == id } ?: return null
@@ -575,6 +575,8 @@ object Geometry {
     fun anchorLines(ix: ModelIndex, comment: Vertex): List<Pair<PointD, PointD>> {
         val output = ArrayList<Pair<PointD, PointD>>()
         for (a in comment.anchors) {
+            // The top state is around every comment: no line.
+            if (ix.vertex(a)?.isTop == true) continue
             // An internal transition drawn in its state's compartment: the line goes to the state; a region: to its area.
             val target = ix.vertex(a) ?: regionArea(ix, a) ?: ix.transition(a)
                 ?.takeIf { it.kind == TransitionKind.Internal && it.source == it.target }

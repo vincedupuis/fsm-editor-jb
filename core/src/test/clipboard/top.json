@@ -1,0 +1,208 @@
+{
+  "machine": "top",
+  "select": "*",
+  "clipboard": {
+    "fsmClipboard": 1,
+    "vertices": [
+      {
+        "id": "Player.resume",
+        "type": "entryPoint",
+        "name": "resume",
+        "parent": "Player",
+        "x": 32,
+        "y": 440,
+        "w": 16,
+        "h": 16,
+        "regions": []
+      },
+      {
+        "id": "Player.failed",
+        "type": "exitPoint",
+        "name": "failed",
+        "parent": "Player",
+        "x": 752,
+        "y": 440,
+        "w": 16,
+        "h": 16,
+        "regions": [],
+        "color": "#e5484d"
+      },
+      {
+        "id": "audio.initial",
+        "type": "initial",
+        "name": "",
+        "parent": "audio",
+        "x": 90,
+        "y": 220,
+        "w": 20,
+        "h": 20,
+        "regions": []
+      },
+      {
+        "id": "Mute",
+        "type": "state",
+        "name": "Mute",
+        "parent": "audio",
+        "x": 190,
+        "y": 202,
+        "w": 120,
+        "h": 56,
+        "regions": []
+      },
+      {
+        "id": "Sound",
+        "type": "state",
+        "name": "Sound",
+        "parent": "audio",
+        "x": 470,
+        "y": 202,
+        "w": 120,
+        "h": 56,
+        "regions": []
+      },
+      {
+        "id": "final1*",
+        "type": "final",
+        "name": "final1*",
+        "parent": "audio",
+        "x": 665,
+        "y": 217,
+        "w": 26,
+        "h": 26,
+        "regions": []
+      },
+      {
+        "id": "video.initial",
+        "type": "initial",
+        "name": "",
+        "parent": "video",
+        "x": 90,
+        "y": 368,
+        "w": 20,
+        "h": 20,
+        "regions": []
+      },
+      {
+        "id": "video.history",
+        "type": "shallowHistory",
+        "name": "",
+        "parent": "video",
+        "x": 237,
+        "y": 435,
+        "w": 26,
+        "h": 26,
+        "regions": []
+      },
+      {
+        "id": "Idle",
+        "type": "state",
+        "name": "Idle",
+        "parent": "video",
+        "x": 190,
+        "y": 350,
+        "w": 120,
+        "h": 56,
+        "regions": []
+      },
+      {
+        "id": "Playing",
+        "type": "state",
+        "name": "Playing",
+        "parent": "video",
+        "x": 470,
+        "y": 350,
+        "w": 120,
+        "h": 56,
+        "regions": []
+      }
+    ],
+    "transitions": [
+      {
+        "id": "Player.resume#1",
+        "source": "Player.resume",
+        "target": "video.history",
+        "kind": "local",
+        "triggers": [],
+        "guard": "",
+        "action": ""
+      },
+      {
+        "id": "audio.initial#1",
+        "source": "audio.initial",
+        "target": "Mute",
+        "kind": "external",
+        "triggers": [],
+        "guard": "",
+        "action": ""
+      },
+      {
+        "id": "Mute#1",
+        "source": "Mute",
+        "target": "Sound",
+        "kind": "external",
+        "triggers": [
+          "unmute"
+        ],
+        "guard": "",
+        "action": ""
+      },
+      {
+        "id": "Sound#1",
+        "source": "Sound",
+        "target": "final1*",
+        "kind": "external",
+        "triggers": [
+          "off"
+        ],
+        "guard": "",
+        "action": ""
+      },
+      {
+        "id": "video.initial#1",
+        "source": "video.initial",
+        "target": "Idle",
+        "kind": "external",
+        "triggers": [],
+        "guard": "",
+        "action": ""
+      },
+      {
+        "id": "video.history#1",
+        "source": "video.history",
+        "target": "Idle",
+        "kind": "external",
+        "triggers": [],
+        "guard": "",
+        "action": ""
+      },
+      {
+        "id": "Idle#1",
+        "source": "Idle",
+        "target": "Playing",
+        "kind": "external",
+        "triggers": [
+          "start"
+        ],
+        "guard": "",
+        "action": ""
+      },
+      {
+        "id": "Playing#1",
+        "source": "Playing",
+        "target": "Player.failed",
+        "kind": "external",
+        "triggers": [
+          "error"
+        ],
+        "guard": "",
+        "action": "",
+        "points": [
+          {
+            "x": 530,
+            "y": 448
+          }
+        ]
+      }
+    ]
+  }
+}

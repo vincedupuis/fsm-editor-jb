@@ -5,6 +5,39 @@
     "fsmClipboard": 1,
     "vertices": [
       {
+        "id": "Payment.retry",
+        "type": "entryPoint",
+        "name": "retry",
+        "parent": "Payment",
+        "x": -8,
+        "y": 182,
+        "w": 16,
+        "h": 16,
+        "regions": []
+      },
+      {
+        "id": "Payment.failed",
+        "type": "exitPoint",
+        "name": "failed",
+        "parent": "Payment",
+        "x": 578,
+        "y": 182,
+        "w": 16,
+        "h": 16,
+        "regions": []
+      },
+      {
+        "id": "Payment.cancelled",
+        "type": "exitPoint",
+        "name": "cancelled",
+        "parent": "Payment",
+        "x": 182,
+        "y": 262,
+        "w": 16,
+        "h": 16,
+        "regions": []
+      },
+      {
         "id": "Payment.initial",
         "type": "initial",
         "name": "",
@@ -60,42 +93,18 @@
         "w": 26,
         "h": 26,
         "regions": []
-      },
-      {
-        "id": "Payment.retry",
-        "type": "entryPoint",
-        "name": "retry",
-        "parent": "Payment.",
-        "x": 42,
-        "y": 182,
-        "w": 16,
-        "h": 16,
-        "regions": []
-      },
-      {
-        "id": "Payment.failed",
-        "type": "exitPoint",
-        "name": "failed",
-        "parent": "Payment.",
-        "x": 542,
-        "y": 182,
-        "w": 16,
-        "h": 16,
-        "regions": []
-      },
-      {
-        "id": "Payment.cancelled",
-        "type": "exitPoint",
-        "name": "cancelled",
-        "parent": "Payment.",
-        "x": 182,
-        "y": 262,
-        "w": 16,
-        "h": 16,
-        "regions": []
       }
     ],
     "transitions": [
+      {
+        "id": "Payment.retry#1",
+        "source": "Payment.retry",
+        "target": "Authorizing",
+        "kind": "local",
+        "triggers": [],
+        "guard": "",
+        "action": "resetAttempt()"
+      },
       {
         "id": "Payment.initial#1",
         "source": "Payment.initial",
@@ -155,15 +164,6 @@
         "triggers": [],
         "guard": "",
         "action": ""
-      },
-      {
-        "id": "Payment.retry#1",
-        "source": "Payment.retry",
-        "target": "Authorizing",
-        "kind": "local",
-        "triggers": [],
-        "guard": "",
-        "action": "resetAttempt()"
       }
     ]
   }

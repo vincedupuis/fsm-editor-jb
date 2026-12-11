@@ -127,7 +127,7 @@ class FsmEditorTest : BasePlatformTestCase() {
         val model = disk(editor.file)!!
         assertFalse(com.vincegosoftware.fsmeditor.core.Format.isOldFormat(model))
         val read = com.vincegosoftware.fsmeditor.core.Format.readMachine(model, disk(layout))
-        assertEquals(",Idle,state1*", read.model!!.vertices.joinToString(",") { it.name })
+        assertEquals("Old,,Idle,state1*", read.model!!.vertices.joinToString(",") { it.name })
         assertTrue(disk(layout)!!.contains("\"Idle\""))
     }
 
@@ -318,7 +318,7 @@ class FsmEditorTest : BasePlatformTestCase() {
             val panel = editor.panel
             waitFor { panel.session!!.machines.isNotEmpty() || name == "MediaPlayer.fsm" }
             val session = panel.session!!
-            val selected = session.model.vertices.first { it.type == com.vincegosoftware.fsmeditor.core.VertexType.State && (it.regions.isNotEmpty() || it.submachine.isNotEmpty()) }
+            val selected = session.model.vertices.first { it.type == com.vincegosoftware.fsmeditor.core.VertexType.State && !it.isTop && (it.regions.isNotEmpty() || it.submachine.isNotEmpty()) }
             for ((suffix, selection) in listOf("" to emptySet(), "-selected" to setOf(selected.id))) {
                 session.selection = LinkedHashSet(selection)
                 panel.renderProps()

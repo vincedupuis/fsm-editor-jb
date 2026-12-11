@@ -27,7 +27,7 @@
         "regions": [],
         "text": "On the machine, a region,\nan initial pseudostate\nand its transition.",
         "anchors": [
-          "",
+          "Anchors",
           "inner",
           "inner.initial",
           "inner.initial#1"

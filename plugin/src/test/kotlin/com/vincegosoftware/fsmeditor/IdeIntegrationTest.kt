@@ -149,7 +149,8 @@ class IdeIntegrationTest : BasePlatformTestCase() {
         val empty = open("Empty.fsm", "{\n  \"version\": 1,\n  \"name\": \"Empty\",\n  \"type\": \"behavioral\"\n}\n")
         val orderText = documentText(order.file)
         val orderSession = order.pane.panel.session!!
-        val names = orderSession.model.vertices.map { it.name }.filter { it.isNotEmpty() && !it.endsWith("*") }
+        val elements = orderSession.model.vertices.filter { !it.isTop }
+        val names = elements.map { it.name }.filter { it.isNotEmpty() && !it.endsWith("*") }
         assertTrue(names.contains("Cart"))
 
         // Select All and Copy in Order.
@@ -158,7 +159,7 @@ class IdeIntegrationTest : BasePlatformTestCase() {
         val mask = if (com.intellij.openapi.util.SystemInfo.isMac) java.awt.event.InputEvent.META_DOWN_MASK else java.awt.event.InputEvent.CTRL_DOWN_MASK
         val selectAll = java.awt.event.KeyEvent(canvas, java.awt.event.KeyEvent.KEY_PRESSED, System.currentTimeMillis(), mask, java.awt.event.KeyEvent.VK_A, 'a')
         canvas.keyListeners.forEach { it.keyPressed(selectAll) }
-        assertEquals(orderSession.model.vertices.map { it.id }.toSet(), orderSession.selection)
+        assertEquals(elements.map { it.id }.toSet(), orderSession.selection)
         perform(IdeActions.ACTION_COPY, contextOf(order))
 
         // Paste in Empty.fsm: Order's elements, Order unchanged.

@@ -35,7 +35,9 @@ class EditingTest {
     fun machineLevelEntryPointsAreNamed() {
         val s = newSession()
         val p = s.createVertex("entryPoint", PointD(900.0, 900.0))!!
-        assertEquals(s.rootRegion, p.parent)
+        // On the top state's border, at its nearest place.
+        val top = s.model.top
+        assertEquals(Triple(top.id, top.x + top.w, top.y + top.h), Triple(p.parent, p.centerX, p.centerY))
         assertEquals("in", p.name)
         assertEquals(1, s.model.machineConnectionPoints().size)
     }
@@ -65,7 +67,7 @@ class EditingTest {
     @Test
     fun deletingAStateRemovesItsContentsTransitionsAndAnchors() {
         val s = example("MediaPlayer.fsm")
-        val composite = s.model.vertices.first { it.type == VertexType.State && it.regions.isNotEmpty() }
+        val composite = s.model.vertices.first { it.type == VertexType.State && !it.isTop && it.regions.isNotEmpty() }
         val inside = s.index.descendants(composite).map { it.id }
         assertTrue(inside.isNotEmpty())
         s.selection = linkedSetOf(composite.id)
@@ -78,7 +80,7 @@ class EditingTest {
     @Test
     fun pasteCopiesWithNewIdsAndOffset() {
         val s = example("MediaPlayer.fsm")
-        val composite = s.model.vertices.first { it.type == VertexType.State && it.regions.isNotEmpty() }
+        val composite = s.model.vertices.first { it.type == VertexType.State && !it.isTop && it.regions.isNotEmpty() }
         s.selection = linkedSetOf(composite.id)
         val data = s.collectSelection()!!
         val count = s.model.vertices.size
@@ -101,7 +103,7 @@ class EditingTest {
     @Test
     fun aBorderPointPastedWithoutItsStateStaysOnTheBorder() {
         val s = newSession()
-        val a = addState(s, "a", s.rootRegion, 1000.0, 1100.0)
+        val a = addState(s, "a", s.model.top.regions[0].id, 1000.0, 1100.0)
         val ep = Vertex(id = "ep", type = VertexType.EntryPoint, name = "ep", parent = a.id, x = 993.0, y = 1150.0, w = 14.0, h = 14.0)
         s.model.vertices.add(ep)
         s.reindex()
@@ -145,7 +147,7 @@ class EditingTest {
     @Test
     fun splitsTheFillOfACompositeState() {
         val s = example("MediaPlayer.fsm")
-        val v = s.model.vertices.first { it.type == VertexType.State && it.regions.isNotEmpty() }
+        val v = s.model.vertices.first { it.type == VertexType.State && !it.isTop && it.regions.isNotEmpty() }
         assertFalse("linearGradient" in SvgExport.export(s))
         // The title color tints the header only.
         s.setColor(v, null, "#0090ff")
@@ -167,7 +169,7 @@ class EditingTest {
     @Test
     fun setsAndClearsColors() {
         val s = example("MediaPlayer.fsm")
-        val v = s.model.vertices.first { it.type == VertexType.State }
+        val v = s.model.vertices.first { it.type == VertexType.State && !it.isTop }
         val t = s.model.transitions[0]
         s.setColor(v, null, "#e5484d")
         s.setColor(v, "entry", "#30a46c")
@@ -379,9 +381,9 @@ class EditingTest {
     @Test
     fun alignsTheSelectedElementsOnTheClickedOne() {
         val s = newSession()
-        val a = addState(s, "a", s.rootRegion, 1000.0, 1000.0)
-        val b = addState(s, "b", s.rootRegion, 1300.0, 1120.0, 100.0, 40.0)
-        val c = addState(s, "c", s.rootRegion, 1600.0, 900.0)
+        val a = addState(s, "a", s.model.top.regions[0].id, 1000.0, 1000.0)
+        val b = addState(s, "b", s.model.top.regions[0].id, 1300.0, 1120.0, 100.0, 40.0)
+        val c = addState(s, "c", s.model.top.regions[0].id, 1600.0, 900.0)
         val init = s.index.vertex("v_init")!!
         s.selection = linkedSetOf(a.id, b.id, c.id, init.id)
         var commits = 0
@@ -408,12 +410,12 @@ class EditingTest {
     @Test
     fun aligningMovesAStateWithItsContents() {
         val s = newSession()
-        val comp = addState(s, "comp", s.rootRegion, 1000.0, 1000.0, 280.0, 190.0, regions = 1)
+        val comp = addState(s, "comp", s.model.top.regions[0].id, 1000.0, 1000.0, 280.0, 190.0, regions = 1)
         val inner = addState(s, "inner", "comp_r0", 1040.0, 1080.0)
         val other = addState(s, "other", "comp_r0", 1100.0, 1100.0)
         val t = Transition("t1", inner.id, other.id).also { it.points = mutableListOf(PointD(1200.0, 1060.0)) }
         s.model.transitions.add(t)
-        val b = addState(s, "b", s.rootRegion, 1500.0, 1300.0)
+        val b = addState(s, "b", s.model.top.regions[0].id, 1500.0, 1300.0)
         s.selection = linkedSetOf(comp.id, inner.id, b.id)
         assertTrue(s.align(b.id, horizontally = true))
         assertEquals(1235.0, comp.y)
@@ -426,12 +428,12 @@ class EditingTest {
     @Test
     fun aligningGrowsTheRegionsThatNoLongerHoldTheirStates() {
         val s = newSession()
-        val outer = addState(s, "outer", s.rootRegion, 1000.0, 1000.0, 400.0, 300.0, regions = 1)
+        val outer = addState(s, "outer", s.model.top.regions[0].id, 1000.0, 1000.0, 400.0, 300.0, regions = 1)
         val comp = addState(s, "comp", "outer_r0", 1020.0, 1050.0, 280.0, 190.0, regions = 1)
         val inner = addState(s, "inner", "comp_r0", 1040.0, 1100.0)
-        val top = addState(s, "top", s.rootRegion, 600.0, 1500.0)
-        s.selection = linkedSetOf(inner.id, top.id)
-        assertTrue(s.align(top.id, horizontally = true))
+        val other = addState(s, "other", s.model.top.regions[0].id, 600.0, 1500.0)
+        s.selection = linkedSetOf(inner.id, other.id)
+        assertTrue(s.align(other.id, horizontally = true))
         assertEquals(1500.0, inner.y)
         assertEquals("comp_r0", inner.parent)
         assertEquals(listOf(1020.0, 1050.0, 280.0), listOf(comp.x, comp.y, comp.w))
@@ -439,7 +441,7 @@ class EditingTest {
         assertEquals(listOf(1000.0, 1000.0, 400.0), listOf(outer.x, outer.y, outer.w))
         assertEquals(1580.0, outer.y + outer.h)
 
-        assertTrue(s.align(top.id, horizontally = false))
+        assertTrue(s.align(other.id, horizontally = false))
         assertEquals(600.0, inner.x)
         assertEquals(590.0 to 1300.0, comp.x to comp.x + comp.w)
         assertEquals(580.0 to 1400.0, outer.x to outer.x + outer.w)
@@ -448,11 +450,11 @@ class EditingTest {
     @Test
     fun aligningUpwardGrowsTheStateAboveItsHeader() {
         val s = newSession()
-        val comp = addState(s, "comp", s.rootRegion, 1000.0, 1000.0, 280.0, 190.0, regions = 1)
+        val comp = addState(s, "comp", s.model.top.regions[0].id, 1000.0, 1000.0, 280.0, 190.0, regions = 1)
         addState(s, "inner", "comp_r0", 1040.0, 1100.0)
-        val top = addState(s, "top", s.rootRegion, 600.0, 900.0)
-        s.selection = linkedSetOf("inner", top.id)
-        assertTrue(s.align(top.id, horizontally = true))
+        val other = addState(s, "other", s.model.top.regions[0].id, 600.0, 900.0)
+        s.selection = linkedSetOf("inner", other.id)
+        assertTrue(s.align(other.id, horizontally = true))
         val header = Geometry.headerHeight(s.model, comp)
         assertEquals(900 - DiagramSession.FIT_MARGIN - header, comp.y, 1e-6)
         assertEquals(1190.0, comp.y + comp.h, 1e-6)
@@ -463,12 +465,12 @@ class EditingTest {
     fun aligningGrowsTheRegionOfTheMovedState() {
         val s = newSession()
         // Stacked regions of 100 below a header: the second one holds b.
-        val orth = addState(s, "orth", s.rootRegion, 1000.0, 1000.0, 300.0, 0.0, regions = 2)
+        val orth = addState(s, "orth", s.model.top.regions[0].id, 1000.0, 1000.0, 300.0, 0.0, regions = 2)
         val header = Geometry.headerHeight(s.model, orth)
         orth.h = header + 200
         val a = addState(s, "a", "orth_r0", 1020.0, 1000 + header + 20)
         val b = addState(s, "b", "orth_r1", 1020.0, 1000 + header + 120)
-        val c = addState(s, "c", s.rootRegion, 1600.0, 1000 + header + 300)
+        val c = addState(s, "c", s.model.top.regions[0].id, 1600.0, 1000 + header + 300)
         s.selection = linkedSetOf(b.id, c.id)
         assertTrue(s.align(c.id, horizontally = true))
         val rects = Geometry.regionRects(s.model, orth)
@@ -482,7 +484,7 @@ class EditingTest {
     @Test
     fun statesOfStackedRegionsCannotShareARow() {
         val s = newSession()
-        val orth = addState(s, "orth", s.rootRegion, 1000.0, 1000.0, 340.0, 250.0, regions = 2)
+        val orth = addState(s, "orth", s.model.top.regions[0].id, 1000.0, 1000.0, 340.0, 250.0, regions = 2)
         val a = addState(s, "a", "orth_r0", 1020.0, 1050.0)
         val b = addState(s, "b", "orth_r1", 1180.0, 1160.0)
         var message: String? = null
@@ -505,9 +507,9 @@ class EditingTest {
         val s = newSession()
         val messages = ArrayList<String>()
         s.onMessage { messages.add(it) }
-        val a = addState(s, "a", s.rootRegion, 100.0, 100.0)
-        val b = addState(s, "b", s.rootRegion, 400.0, 100.0)
-        val c = addState(s, "c", s.rootRegion, 400.0, 300.0)
+        val a = addState(s, "a", s.model.top.regions[0].id, 100.0, 100.0)
+        val b = addState(s, "b", s.model.top.regions[0].id, 400.0, 100.0)
+        val c = addState(s, "c", s.model.top.regions[0].id, 400.0, 300.0)
         val t = Transition("t1", a.id, b.id)
         t.points.add(PointD(300.0, 50.0))
         s.model.transitions.add(t)
@@ -535,7 +537,7 @@ class EditingTest {
     @Test
     fun selfTransitionLoopsAreReshapedByTheirCorners() {
         val s = newSession()
-        val a = addState(s, "a", s.rootRegion, 100.0, 100.0)
+        val a = addState(s, "a", s.model.top.regions[0].id, 100.0, 100.0)
         val t = Transition("t1", a.id, a.id)
         s.model.transitions.add(t)
         s.reindex()
@@ -613,7 +615,7 @@ class EditingTest {
         select(s, "Fault")
         assertFalse(s.canGroup)
         val final = s.model.vertices.first { it.type == VertexType.Final }
-        s.selection = linkedSetOf(final.id, s.model.vertices.first { it.type == VertexType.Initial && it.parent == s.rootRegion }.id)
+        s.selection = linkedSetOf(final.id, s.model.vertices.first { it.type == VertexType.Initial && it.parent == s.model.top.regions[0].id }.id)
         s.group()
         select(s, "Off")
         s.selection.add(final.id)
@@ -638,8 +640,8 @@ class EditingTest {
         a.x = comp.x + 40
         a.y = comp.y + 80
         s.dropMoved(listOf(a, b), moving)
-        assertEquals(s.rootRegion, a.parent)
-        assertEquals(s.rootRegion, b.parent)
+        assertEquals(s.model.top.regions[0].id, a.parent)
+        assertEquals(s.model.top.regions[0].id, b.parent)
         b.x = comp.x + 40
         b.y = comp.y + 180
         s.dropMoved(listOf(a, b), moving)
@@ -652,8 +654,8 @@ class EditingTest {
         s.selection = linkedSetOf(a.id)
         assertTrue(s.canLeaveParent)
         s.leaveParent()
-        assertEquals(s.rootRegion, a.parent)
-        assertEquals(s.rootRegion, b.parent)
+        assertEquals(s.model.top.regions[0].id, a.parent)
+        assertEquals(s.model.top.regions[0].id, b.parent)
     }
 
     @Test

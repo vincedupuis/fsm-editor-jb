@@ -38,10 +38,7 @@ class TraceTest {
 
     /** The model of the tracing tests: S, a junction leading to a choice, X and Y. */
     private fun traced(): FsmModel {
-        val m = FsmModel().apply {
-            name = "Traced"
-            regions.add(Region("r_root"))
-        }
+        val m = TestBuilder("Traced").model
         fun v(id: String, type: VertexType, name: String = id) = m.vertices.add(Vertex(id, type, name, "r_root", w = 10.0, h = 10.0))
         fun t(id: String, s: String, t: String, trigger: String? = null, guard: String = "") =
             m.transitions.add(Transition(id, s, t).apply {
@@ -238,10 +235,7 @@ class TraceTest {
 
     @Test
     fun entersTheEnclosingStatesAndLeavesWhatElseWasActiveInTheRegion() {
-        val m = FsmModel().apply {
-            name = "Nest"
-            regions.add(Region("r_root"))
-        }
+        val m = TestBuilder("Nest").model
         fun s(id: String, parent: String, regions: Int = 0) = m.vertices.add(
             Vertex(id, VertexType.State, id, parent, w = 10.0, h = 10.0).apply { this.regions = (0 until regions).map { Region("${id}_r$it") }.toMutableList() },
         )

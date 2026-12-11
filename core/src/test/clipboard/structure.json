@@ -5,6 +5,28 @@
     "fsmClipboard": 1,
     "vertices": [
       {
+        "id": "Structure.entry1*",
+        "type": "entryPoint",
+        "name": "entry1*",
+        "parent": "Structure",
+        "x": -28,
+        "y": 0,
+        "w": 16,
+        "h": 16,
+        "regions": []
+      },
+      {
+        "id": "Structure.out",
+        "type": "exitPoint",
+        "name": "out",
+        "parent": "Structure",
+        "x": -28,
+        "y": 0,
+        "w": 16,
+        "h": 16,
+        "regions": []
+      },
+      {
         "id": "Structure.initial",
         "type": "initial",
         "name": "",
@@ -228,31 +250,18 @@
         "w": 16,
         "h": 16,
         "regions": []
-      },
-      {
-        "id": "Structure.entry1*",
-        "type": "entryPoint",
-        "name": "entry1*",
-        "parent": "Structure.",
-        "x": 0,
-        "y": 0,
-        "w": 16,
-        "h": 16,
-        "regions": []
-      },
-      {
-        "id": "Structure.out",
-        "type": "exitPoint",
-        "name": "out",
-        "parent": "Structure.",
-        "x": 0,
-        "y": 0,
-        "w": 16,
-        "h": 16,
-        "regions": []
       }
     ],
     "transitions": [
+      {
+        "id": "Structure.out#1",
+        "source": "Structure.out",
+        "target": "S",
+        "kind": "external",
+        "triggers": [],
+        "guard": "",
+        "action": ""
+      },
       {
         "id": "Structure.initial#1",
         "source": "Structure.initial",
@@ -465,15 +474,6 @@
         "source": "Dup.entry2*",
         "target": "S2",
         "kind": "local",
-        "triggers": [],
-        "guard": "",
-        "action": ""
-      },
-      {
-        "id": "Structure.out#1",
-        "source": "Structure.out",
-        "target": "S",
-        "kind": "external",
         "triggers": [],
         "guard": "",
         "action": ""

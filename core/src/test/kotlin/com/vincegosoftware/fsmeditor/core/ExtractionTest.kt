@@ -113,8 +113,8 @@ class ExtractionTest {
         assertEquals(listOf(VertexType.ConnectionPointRef, "On", "fault", PointKind.Exit), listOf(reference.type, reference.parent, reference.ref, reference.pointKind))
         assertEquals("On.fault", t(r.parent, "On.fault#1").source)
         val point = v(r.machine, "On.fault")!!
-        assertEquals(listOf(VertexType.ExitPoint, "On.", "fault"), listOf(point.type, point.parent, point.name))
-        assertEquals(listOf("On."), r.machine.regions.map { it.id })
+        assertEquals(listOf(VertexType.ExitPoint, r.machine.top.id, "fault"), listOf(point.type, point.parent, point.name))
+        assertEquals(listOf("On."), r.machine.top.regions.map { it.id })
         assertEquals(2, v(r.machine, "Playing")!!.regions.size)
     }
 
@@ -156,9 +156,7 @@ class ExtractionTest {
     @Test
     fun usesDefaultEntryOnlyWhenTheInitialTransitionHasNoGuardOrEffect() {
         for (effect in listOf("", "log()")) {
-            val m = FsmModel()
-            m.name = "M"
-            m.regions.add(Region("r_root"))
+            val m = TestBuilder("M").model
             m.vertices.add(Vertex("O", VertexType.State, "O", "r_root"))
             m.vertices.add(Vertex("S", VertexType.State, "S", "r_root").also { it.regions.add(Region("S_r0")) })
             m.vertices.add(Vertex("X", VertexType.State, "X", "S_r0"))
@@ -189,6 +187,7 @@ class ExtractionTest {
             assertTrue(message in e.message!!, e.message)
         }
         val m = example("MediaPlayer.fsm")
+        refused(m, listOf(m.top.id), "The machine's top state can't be extracted")
         refused(m, listOf("On"), "history pseudostate across the boundary")
         refused(m, listOf("On.fault"), "Points on a state's border can't be extracted without their state ('fault')")
         refused(m, listOf("comment1*"), "Select the states and pseudostates to extract")
@@ -197,9 +196,7 @@ class ExtractionTest {
         assertNull(Extraction.problem(m, listOf("Paused")))
         assertEquals("Select elements of one region to extract them.", Extraction.problem(m, listOf("Off", "Paused")))
 
-        val b = FsmModel()
-        b.name = "M"
-        b.regions.add(Region("r_root"))
+        val b = TestBuilder("M").model
         b.vertices.add(Vertex("S", VertexType.State, "S", "r_root").also { it.regions.add(Region("S_r0")) })
         b.vertices.add(Vertex("X", VertexType.State, "X", "S_r0"))
         b.vertices.add(Vertex("Y", VertexType.State, "Y", "S_r0"))

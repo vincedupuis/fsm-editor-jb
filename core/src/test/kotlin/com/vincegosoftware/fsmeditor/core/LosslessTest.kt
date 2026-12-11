@@ -53,7 +53,7 @@ class LosslessTest {
         fun named(name: String) = m.vertices.single { it.name == name }
         fun of(type: VertexType, parent: String? = null) = m.vertices.first { it.type == type && (parent == null || it.parent == parent) }
         fun leaving(v: Vertex) = m.transitions.filter { it.source == v.id }
-        val topInitial get() = of(VertexType.Initial, s.rootRegion)
+        val topInitial get() = of(VertexType.Initial, m.top.regions[0].id)
     }
 
     @Test
@@ -153,7 +153,7 @@ class LosslessTest {
     }
 
     @Test
-    fun drawsNoTransitionFromAnEntryPointOutOfItsStateFromAnExitPointIntoItFromTheMachinesExitPointOrIntoItsEntryPoint() {
+    fun drawsNoTransitionFromAnEntryPointOutOfItsStateFromAnExitPointIntoItOrFromTheMachinesExitPoint() {
         // A (A → ch* on go), ch* ([else] → A), C (its points in and out, X inside), the machine's points start (→ A) and stop.
         val f = Fixture(
             """
@@ -177,9 +177,8 @@ class LosslessTest {
         assertTrue(f.s.canConnect(v("C.out"), "C"))
         assertTrue(f.s.canConnect(v("C.out"), "C.in"))
         assertFalse(f.s.canStartFrom(v("M.stop")))
-        // The machine's entry point is entered through a submachine state's reference, never from inside.
-        assertFalse(f.s.canConnect(v("A"), "M.start"))
-        assertFalse(f.s.canReverse(f.leaving(v("M.start"))[0]))
+        // To the machine's entry point: its top state is left, and entered again.
+        assertTrue(f.s.canConnect(v("A"), "M.start"))
         // The [else] branch can't be reversed: A would be its source.
         assertFalse(f.s.canReverse(f.leaving(v("ch*"))[0]))
         // The entry point swapped for an exit point: in and out then both leave C.
@@ -278,11 +277,11 @@ class LosslessTest {
         val note = f.named("note*")
         val region = f.named("C").regions[0].id
         assertTrue(f.s.canConnect(note, region))
-        assertTrue(f.s.canConnect(note, DiagramSession.MACHINE_ANCHOR))
+        assertTrue(f.s.canConnect(note, f.m.top.id))
         f.s.connect(note, f.topInitial.id)
         f.s.connect(note, f.leaving(f.topInitial)[0].id)
         f.s.connect(note, region)
-        f.s.connect(note, DiagramSession.MACHINE_ANCHOR)
+        f.s.connect(note, f.m.top.id)
         assertTrue(f.messages.isEmpty())
         // C's region, unnamed, gets a generated name, which references it.
         val model = TestFiles.write(f.m).model
@@ -304,9 +303,9 @@ class LosslessTest {
         init.x = region.x + region.w - 60
         init.y = region.y + region.h - 60
         val moving = setOf(init.id)
-        assertNull(f.s.dropHighlight(init, moving)) // not C's region
+        assertEquals(f.m.top.regions[0].id, f.s.dropHighlight(init, moving)?.id) // not C's region
         f.s.dropMoved(listOf(init), moving)
-        assertEquals(f.s.rootRegion, init.parent)
+        assertEquals(f.m.top.regions[0].id, init.parent)
         assertTrue(f.messages.isEmpty())
         TestFiles.write(f.m)
     }
@@ -319,6 +318,27 @@ class LosslessTest {
         assertFalse(f.s.canLeaveParent)
         f.s.selection = linkedSetOf(f.named("C1").id)
         assertTrue(f.s.canLeaveParent)
+    }
+
+    @Test
+    fun offersNoDeletionOrCopyOfTheTopStateNorAWayOutOfIt() {
+        val f = Fixture(SAMPLE)
+        val top = f.m.top
+        f.s.selection = linkedSetOf(top.id)
+        f.s.deleteSelection()
+        assertEquals(0, f.commits)
+        assertEquals(listOf("'M' can't be deleted: it is the state machine's top state."), f.messages)
+        assertNull(f.s.collectSelection())
+        assertFalse(f.s.canLeaveParent)
+        f.s.removeRegion(top, top.regions[0].id)
+        assertEquals(1, top.regions.size)
+        f.s.selection = linkedSetOf(f.named("A").id)
+        assertFalse(f.s.canLeaveParent)
+        // Selected with everything, it stays.
+        f.s.selection = f.m.vertices.mapTo(LinkedHashSet()) { it.id }
+        assertNull(f.s.collectSelection()!!.vertices.firstOrNull { it.isTop })
+        f.s.deleteSelection()
+        assertSame(top, f.m.vertices.single())
     }
 
     @Test
@@ -335,7 +355,7 @@ class LosslessTest {
         f.s.selection = linkedSetOf(f.topInitial.id, f.named("A").id)
         f.s.paste(f.s.collectSelection())
         assertEquals(count + 1, f.m.vertices.size)
-        assertEquals(1, f.m.vertices.count { it.type == VertexType.Initial && it.parent == f.s.rootRegion })
+        assertEquals(1, f.m.vertices.count { it.type == VertexType.Initial && it.parent == f.m.top.regions[0].id })
         TestFiles.write(f.m)
     }
 

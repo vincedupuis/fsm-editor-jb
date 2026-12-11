@@ -627,7 +627,7 @@ class EditorPanel(private val host: EditorHost) : JPanel(BorderLayout()) {
 
     fun selectAll() {
         val s = session ?: return
-        s.selection = s.model.vertices.mapTo(LinkedHashSet()) { it.id }
+        s.selection = s.model.vertices.filter { !it.isTop }.mapTo(LinkedHashSet()) { it.id }
         renderProps()
         canvas.repaint()
         renderStatus()

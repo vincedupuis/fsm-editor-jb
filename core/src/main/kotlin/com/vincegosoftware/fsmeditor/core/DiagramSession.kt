@@ -1,5 +1,6 @@
 package com.vincegosoftware.fsmeditor.core
 
+import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.random.Random
 
@@ -68,7 +69,11 @@ class DiagramSession(model: FsmModel) {
         messageListeners.toList().forEach { it(message) }
     }
 
-    val rootRegion: String get() = model.regions[0].id
+    /** The region of the top state at [p], or the one nearest to it: what is added outside of it goes in there, and it grows. */
+    fun topRegionAt(p: PointD): String = rectsOf(model.top).minByOrNull { r ->
+        val b = r.rect
+        hypot(p.x - p.x.coerceIn(b.x, b.right), p.y - p.y.coerceIn(b.y, b.bottom))
+    }!!.id
 
     // ---------------------------------------------------------------- names and ids
 
@@ -91,8 +96,8 @@ class DiagramSession(model: FsmModel) {
         }
     }
 
-    // Names are the elements' identity in the file: unique in the machine (the machine's, the elements', the regions'
-    // of an owner with several), unique on their state for points. A name ending with * is generated (saving gives
+    // Names are the elements' identity in the file: unique in the machine (the elements', its top state's, which is
+    // the machine's, the regions' of a state with several), unique on their state for points. A name ending with * is generated (saving gives
     // one to what has none) and isn't shown.
 
     private fun isNamed(t: VertexType) =
@@ -101,12 +106,11 @@ class DiagramSession(model: FsmModel) {
 
     /** The names in use in the machine, but those of [except] (an element or a region). */
     fun usedNames(except: Any?): Set<String> {
-        val names = hashSetOf(model.name)
+        val names = HashSet<String>()
         fun regions(list: List<Region>) {
             if (list.size < 2) return
             for (r in list) if (r !== except && r.name.isNotEmpty()) names.add(r.name)
         }
-        regions(model.regions)
         for (v in model.vertices) {
             if (v !== except && isNamed(v.type) && v.name.isNotEmpty()) names.add(v.name)
             regions(v.regions)
@@ -115,33 +119,25 @@ class DiagramSession(model: FsmModel) {
     }
 
     /**
-     * The check of a name typed for [e] (a [Vertex], a [Region], or the [FsmModel] itself): no spaces, '.' or '*',
-     * unique. An empty name gives the element a generated one when it is saved (the machine needs a name). The value
-     * is the name to set.
+     * The check of a name typed for [e] (a [Vertex] or a [Region]): no spaces, '.' or '*', unique. An empty name gives
+     * the element a generated one when it is saved (the top state, whose name is the machine's, needs a name). The
+     * value is the name to set.
      */
     fun nameCheck(e: Any, value: String?): Check<String> {
         val n = JsWhitespace.trim(value ?: "")
         if (n.any { it == '.' || it == '*' || it in JsWhitespace }) return Check.fail("A name can't contain spaces, '.' or '*'.")
-        if (n.isEmpty()) return if (e === model) Check.fail("The state machine needs a name.") else Check.success("")
-        val current = when (e) {
-            is Vertex -> e.name
-            is Region -> e.name
-            else -> model.name
-        }
+        if (n.isEmpty()) return if (e === model.top) Check.fail("The state machine needs a name.") else Check.success("")
+        val current = if (e is Vertex) e.name else (e as Region).name
         if (n == Format.shown(current)) return Check.success(n)
         if (e is Vertex && (e.type == VertexType.EntryPoint || e.type == VertexType.ExitPoint)) {
-            val owner = index.vertex(e.parent)
-            val mates = model.vertices.filter { q ->
-                q !== e && (q.type == VertexType.EntryPoint || q.type == VertexType.ExitPoint) &&
-                    (if (owner != null) q.parent == owner.id else index.vertex(q.parent) == null)
-            }
+            val mates = model.vertices.filter { q -> q !== e && (q.type == VertexType.EntryPoint || q.type == VertexType.ExitPoint) && q.parent == e.parent }
             val reserved = n == "initial" || n == "history" || n == "deepHistory"
             if (mates.any { it.name == n } || reserved) {
                 return Check.fail("'$n' can't name this point: ${if (reserved) "it names initial and history pseudostates" else "another point of its state has it"}.")
             }
             return Check.success(n)
         }
-        if (n in usedNames(if (e === model) null else e) && !(e === model && n == model.name)) return Check.fail("'$n' is already used in this state machine: names are unique.")
+        if (n in usedNames(e)) return Check.fail("'$n' is already used in this state machine: names are unique.")
         return Check.success(n)
     }
 
@@ -185,8 +181,9 @@ class DiagramSession(model: FsmModel) {
         val v = create(this)
         v.id = newId("v")
         if (v.type.isPointType) {
-            val s = Geometry.stateAt(index, p, emptySet())
-            if (s != null && s.submachine.isNotEmpty() && v.type != VertexType.ConnectionPointRef) {
+            // Not on another state: on the top state, a point of the state machine itself.
+            val s = Geometry.stateAt(index, p, emptySet()) ?: model.top
+            if (s.submachine.isNotEmpty() && v.type != VertexType.ConnectionPointRef) {
                 // On a submachine state, UML uses a reference to the submachine's own entry/exit point.
                 val kind = if (v.type == VertexType.ExitPoint) PointKind.Exit else PointKind.Entry
                 v.type = VertexType.ConnectionPointRef
@@ -195,7 +192,7 @@ class DiagramSession(model: FsmModel) {
                 say("Added a connection point reference: pick the ${if (kind == PointKind.Exit) "exit" else "entry"} point of '${machineLabel(s.submachine)}' it refers to.")
             }
             if (v.type == VertexType.ConnectionPointRef) {
-                if (s == null || s.submachine.isEmpty()) {
+                if (s.submachine.isEmpty()) {
                     say("Connection point references go on the border of a submachine state.")
                     return null
                 }
@@ -206,25 +203,19 @@ class DiagramSession(model: FsmModel) {
                     v.pointKind = pick.kind
                 }
             }
-            if (s != null && v.type != VertexType.ConnectionPointRef && s.regions.isEmpty()) {
+            if (v.type != VertexType.ConnectionPointRef && s.regions.isEmpty()) {
                 say("Only composite states have entry and exit points: add a region to '${Format.shown(s.name).ifEmpty { "the state" }}' first.")
                 return null
             }
-            if (s != null) {
-                v.parent = s.id
-                Geometry.snapToBorder(v, s, p)
-            } else {
-                // Not on a state: a connection point of the state machine itself.
-                v.parent = rootRegion
-                v.name = uniqueName(if (v.type == VertexType.EntryPoint) "in" else "out")
-                v.x = Geometry.snap(p.x) - v.w / 2
-                v.y = Geometry.snap(p.y) - v.h / 2
-            }
+            v.parent = s.id
+            Geometry.snapToBorder(v, s, p)
+            // The machines using this one name its points.
+            if (s.isTop) v.name = uniqueName(if (v.type == VertexType.EntryPoint) "in" else "out")
         } else {
             v.x = Geometry.snap(p.x - v.w / 2)
             v.y = Geometry.snap(p.y - v.h / 2)
             val r = Geometry.regionAt(index, p, emptySet())
-            v.parent = r?.id ?: rootRegion
+            v.parent = r?.id ?: topRegionAt(p)
             regionProblem(listOf(v), v.parent)?.let {
                 say(it)
                 return null
@@ -286,6 +277,7 @@ class DiagramSession(model: FsmModel) {
     }
 
     fun removeRegion(state: Vertex, regionId: String) {
+        if (state.isTop && state.regions.size == 1) return // always composite
         // Its last region: the state would keep entry or exit points that only composite states have.
         if (state.regions.size == 1 && model.vertices.any { it.parent == state.id && (it.type == VertexType.EntryPoint || it.type == VertexType.ExitPoint) }) {
             say("'${Format.shown(state.name).ifEmpty { "The state" }}' has entry or exit points, which only composite states have: remove them first.")
@@ -327,7 +319,7 @@ class DiagramSession(model: FsmModel) {
         model.vertices = model.vertices.filterTo(mutableListOf()) { it.id !in ids }
         model.transitions = model.transitions
             .filterTo(mutableListOf()) { it.id !in transitionIds && it.source !in ids && it.target !in ids }
-        val alive = (model.vertices.map { it.id } + model.transitions.map { it.id } + allRegions().map { it.id } + MACHINE_ANCHOR).toSet()
+        val alive = (model.vertices.map { it.id } + model.transitions.map { it.id } + allRegions().map { it.id }).toSet()
         // An anchor that named nothing in the file (U+E001/U+E002 and its reference) is kept as it is.
         for (v in model.vertices) {
             v.anchors = v.anchors.filterTo(mutableListOf()) { it in alive || it.startsWith(Format.UNRESOLVED) || it.startsWith(Format.UNRESOLVED_ANCHOR) }
@@ -336,12 +328,19 @@ class DiagramSession(model: FsmModel) {
         reindex()
     }
 
+    /** Deletes the selected elements, with what they contain: all but the top state, which is the state machine. */
     fun deleteSelection() {
         if (selection.isEmpty()) return
+        val top = model.top
+        if (selection.size == 1 && top.id in selection) {
+            say("'${top.name}' can't be deleted: it is the state machine's top state.")
+            return
+        }
         val vs = HashSet<String>()
         val ts = HashSet<String>()
         for (id in selection) {
             val v = index.vertex(id)
+            if (v === top) continue
             if (v != null) {
                 vs.add(id)
                 for (d in index.descendants(v)) vs.add(d.id)
@@ -398,8 +397,8 @@ class DiagramSession(model: FsmModel) {
         return t
     }
 
-    /** Every region: the machine's and its states'. */
-    fun allRegions(): List<Region> = model.regions + model.vertices.flatMap { it.regions }
+    /** Every region. */
+    fun allRegions(): List<Region> = model.vertices.flatMap { it.regions }
 
     /** The transitions leaving an entry or exit point that break its rule (inside its state; outside it), with the message. */
     private fun pointViolations(): Map<String, String> {
@@ -437,7 +436,7 @@ class DiagramSession(model: FsmModel) {
      */
     fun canStartFrom(v: Vertex): Boolean =
         !(v.type == VertexType.Final || v.type == VertexType.Terminate || (v.type == VertexType.ConnectionPointRef && v.pointKind == PointKind.Entry) ||
-            (v.type == VertexType.ExitPoint && index.vertex(v.parent) == null))
+            (v.type == VertexType.ExitPoint && index.vertex(v.parent)?.isTop == true))
 
     /** The one transition of an initial or history pseudostate, which drawing from it again moves to the new target. */
     private fun startTransition(v: Vertex): Transition? = if (isStart(v)) model.transitions.firstOrNull { it.source == v.id } else null
@@ -445,7 +444,7 @@ class DiagramSession(model: FsmModel) {
     /** Can a connection drawn from [source] end on element [id] (a vertex, or a transition for a comment's anchor)? */
     fun canConnect(source: Vertex, id: String): Boolean {
         if (source.type == VertexType.Comment) {
-            return id != source.id && (index.vertex(id) != null || index.transition(id) != null || id == MACHINE_ANCHOR || allRegions().any { it.id == id })
+            return id != source.id && (index.vertex(id) != null || index.transition(id) != null || allRegions().any { it.id == id })
         }
         val target = index.vertex(id) ?: return false
         if (target.type == VertexType.Comment) return true
@@ -504,21 +503,19 @@ class DiagramSession(model: FsmModel) {
     }
 
     /**
-     * Are [a] and [b] in different regions of the innermost state (or the machine) containing both, as a fork's targets
-     * and a join's sources must be (14.5.6.7)?
+     * Are [a] and [b] in different regions of the innermost state containing both, as a fork's targets and a join's
+     * sources must be (14.5.6.7)?
      */
     private fun orthogonal(a: Vertex, b: Vertex): Boolean {
-        val lca = index.ancestors(a).firstOrNull { index.isInside(b, it.id) }
+        val lca = index.ancestors(a).firstOrNull { index.isInside(b, it.id) } ?: return false
         val ra = stateRegionOf(a, lca)
         val rb = stateRegionOf(b, lca)
         return ra != null && rb != null && ra != rb
     }
 
-    /** The region of [state] (null: the machine's top-level regions) holding [v], itself or through the states around it. */
+    /** The region of [state] holding [v], itself or through the states around it. */
     private fun stateRegionOf(v: Vertex, state: Vertex?): String? =
-        (listOf(v) + index.ancestors(v)).firstOrNull { w ->
-            if (state != null) index.regionOwner.containsKey(w.parent) && index.regionOwner[w.parent] === state else model.regions.any { it.id == w.parent }
-        }?.parent
+        (listOf(v) + index.ancestors(v)).firstOrNull { w -> state != null && index.regionOwner[w.parent] === state }?.parent
 
     /**
      * Why vertices [vs] can't all be in region [regionId], or null when they can: a region has one initial, one shallow
@@ -575,10 +572,8 @@ class DiagramSession(model: FsmModel) {
             "The targets of a fork are in different orthogonal regions."
         target.type == VertexType.Join && model.transitions.any { it.target == target.id && it !== moving && index.vertex(it.source)?.let { o -> !orthogonal(o, source) } == true } ->
             "The sources of a join are in different orthogonal regions."
-        source.type == VertexType.ExitPoint && index.vertex(source.parent) == null ->
+        source.type == VertexType.ExitPoint && index.vertex(source.parent)?.isTop == true ->
             "An exit point of the state machine has no outgoing transitions: the submachine state using it continues from its reference."
-        target.type == VertexType.EntryPoint && index.vertex(target.parent) == null ->
-            "An entry point of the state machine has no incoming transitions: the submachine state using it enters through its reference."
         source.type == VertexType.EntryPoint && index.vertex(source.parent) != null && !index.isInside(target, source.parent) &&
             target.id != source.parent ->
             "A transition leaving an entry point goes to a vertex inside its state, or to the state itself."
@@ -796,8 +791,6 @@ class DiagramSession(model: FsmModel) {
     }
 
     private fun localOk(s: Vertex?, g: Vertex?): Boolean {
-        // The machine's own entry point: everything is inside the machine.
-        if (s != null && s.type == VertexType.EntryPoint && index.vertex(s.parent) == null) return g != null
         val container = if (s == null) null else if (s.type == VertexType.EntryPoint) s.parent else s.id
         // To the state itself, its border, as UML's figure of local transitions draws it (14.2.4.9).
         return s != null && ((s.type == VertexType.State && s.regions.isNotEmpty()) || s.type == VertexType.EntryPoint) &&
@@ -839,9 +832,6 @@ class DiagramSession(model: FsmModel) {
             "A transition leaving a fork or an entry point, or entering a join, cannot have a ${if (model.kind == MachineKind.Protocol) "precondition" else "guard"}."
 
         private const val ELSE_ONLY = "[else] is only allowed on the branches of a choice, junction, exit point or exit reference."
-
-        /** A comment's anchor to the state machine itself (which has no id of its own). */
-        const val MACHINE_ANCHOR = ""
 
         /** Does another branch of [s] (a choice, junction, exit point or exit reference) than [t] have [else] (its guard, or in a protocol machine its precondition)? */
         fun elseTaken(model: FsmModel, s: Vertex?, t: Transition): Boolean =
@@ -1327,10 +1317,10 @@ class DiagramSession(model: FsmModel) {
         return output
     }
 
-    /** The selected elements (without a selected ancestor) and their groups, when they all lie in a composite state's region. */
+    /** The selected elements (without a selected ancestor) and their groups, when they all lie in a region of a composite state other than the top one. */
     private fun leavingElements(): List<Vertex> {
         val roots = withGroupMates(selectionRoots())
-        if (roots.isEmpty() || !roots.all { !index.isBorderVertex(it) && regionOwnerOf(it.parent) != null }) return emptyList()
+        if (roots.isEmpty() || !roots.all { !index.isBorderVertex(it) && !it.isTop && regionOwnerOf(it.parent)?.isTop == false }) return emptyList()
         // Not when a region would get a second initial or history pseudostate.
         val into = roots.groupBy { regionOwnerOf(it.parent)!!.parent }
         return if (into.any { (r, vs) -> regionProblem(vs, r) != null }) emptyList() else roots
@@ -1423,17 +1413,6 @@ class DiagramSession(model: FsmModel) {
                 }
                 continue
             }
-            if (v.type == VertexType.EntryPoint || v.type == VertexType.ExitPoint) {
-                // A machine-level point dropped on a state becomes that state's point; elsewhere it stays top-level.
-                val s = Geometry.stateAt(index, v.center, moving)
-                if (s != null && s.submachine.isEmpty()) {
-                    v.parent = s.id
-                    Geometry.snapToBorder(v, s, v.center)
-                } else {
-                    v.parent = rootRegion
-                }
-                continue
-            }
             val r = dropRegionOf(v, moving)
             if (r != null && regionProblem(listOf(v), r.id) == null) {
                 val problem = if (r.id != v.parent) moveProblem(mapOf(v to r.id)) else null
@@ -1505,6 +1484,8 @@ class DiagramSession(model: FsmModel) {
         val ids = HashSet<String>()
         for (id in selection) {
             val v = index.vertex(id) ?: continue
+            // Not the top state: it is the state machine.
+            if (v.isTop) continue
             ids.add(id)
             for (d in index.descendants(v)) ids.add(d.id)
         }
@@ -1543,14 +1524,14 @@ class DiagramSession(model: FsmModel) {
         for (t in data.transitions) if (t.source in map && t.target in map) map[t.id] = newId("t")
         val offX: Double
         val offY: Double
-        var target: RegionRect? = null
+        var target = ""
         if (at != null) {
             val roots = vertices.filter { it.parent !in map }
             // Parents that are the ids of copied transitions (crafted clipboard text): no root to place.
             if (roots.isEmpty()) return
             offX = Geometry.snap(at.x) - roots.minOf { it.x }
             offY = Geometry.snap(at.y) - roots.minOf { it.y }
-            target = Geometry.regionAt(index, at, emptySet())
+            target = Geometry.regionAt(index, at, emptySet())?.id ?: topRegionAt(at)
         } else {
             pasteCount++
             offX = 20.0 * pasteCount
@@ -1572,14 +1553,16 @@ class DiagramSession(model: FsmModel) {
             val parent = map[v.parent]
             if (parent != null) {
                 v.parent = parent
-            } else if (index.isBorderVertex(v)) {
-                // Pasted without its state: on that state's border when it still exists.
-                val state = index.vertex(v.parent) ?: continue
+            } else if (v.type.isPointType) {
+                // On the border of a state that isn't copied: back onto its border, from where the offset put it; onto the
+                // top state's, when it isn't in this diagram (a reference is left out, above).
+                val state = index.vertex(v.parent) ?: model.top
+                v.parent = state.id
                 Geometry.snapToBorder(v, state, v.center)
-            } else if (at != null && v.type != VertexType.EntryPoint && v.type != VertexType.ExitPoint) {
-                v.parent = target?.id ?: rootRegion
-            } else if (at != null || !index.isRegion(v.parent)) {
-                v.parent = rootRegion
+            } else if (at != null) {
+                v.parent = target
+            } else if (!index.isRegion(v.parent)) {
+                v.parent = topRegionAt(v.center)
             }
             // A region has one initial, one shallow and one deep history pseudostate at most: a copy that would be a second is left out.
             if (parent == null && regionProblem(listOf(v), v.parent) != null) {

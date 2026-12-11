@@ -5,6 +5,17 @@
     "fsmClipboard": 1,
     "vertices": [
       {
+        "id": "Cycles.mep",
+        "type": "entryPoint",
+        "name": "mep",
+        "parent": "Cycles",
+        "x": 1952,
+        "y": 98,
+        "w": 16,
+        "h": 16,
+        "regions": []
+      },
+      {
         "id": "Cycles.initial",
         "type": "initial",
         "name": "",
@@ -426,20 +437,18 @@
         "w": 28,
         "h": 28,
         "regions": []
-      },
-      {
-        "id": "Cycles.mep",
-        "type": "entryPoint",
-        "name": "mep",
-        "parent": "Cycles.",
-        "x": 1952,
-        "y": 47,
-        "w": 16,
-        "h": 16,
-        "regions": []
       }
     ],
     "transitions": [
+      {
+        "id": "Cycles.mep#1",
+        "source": "Cycles.mep",
+        "target": "mj",
+        "kind": "local",
+        "triggers": [],
+        "guard": "",
+        "action": ""
+      },
       {
         "id": "Cycles.initial#1",
         "source": "Cycles.initial",
@@ -964,15 +973,6 @@
         "kind": "external",
         "triggers": [],
         "guard": "else",
-        "action": ""
-      },
-      {
-        "id": "Cycles.mep#1",
-        "source": "Cycles.mep",
-        "target": "mj",
-        "kind": "local",
-        "triggers": [],
-        "guard": "",
         "action": ""
       }
     ]

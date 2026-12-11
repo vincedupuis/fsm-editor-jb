@@ -102,11 +102,9 @@ object Format {
         (r["lost"] as? List<*>)?.let { return Written("", "", emptyMap(), it.filterIsInstance<String>()) }
         r["model"]?.let {
             val m = ModelJson.read(it)
-            model.name = m.name
             model.kind = m.kind
             model.context = m.context
             model.documentation = m.documentation
-            model.regions = m.regions
             model.vertices = m.vertices
             model.transitions = m.transitions
         }

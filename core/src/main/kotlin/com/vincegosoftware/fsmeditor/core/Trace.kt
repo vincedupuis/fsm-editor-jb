@@ -545,10 +545,13 @@ object TraceReplay {
         }
     }
 
-    /** Enters [v]: its enclosing states become active, and whatever else was active in its region is left. */
+    /**
+     * Enters [v]: its enclosing states become active, and whatever else was active in its region is left. The machine's
+     * top state, around everything, is active when the trace says so: the code of many machines has no such state.
+     */
     private fun enter(run: Run, v: Vertex) {
         val ix = run.inst.index
-        for (s in ix.ancestors(v).reversed() + v) {
+        for (s in ix.ancestors(v).filter { !it.isTop }.reversed() + v) {
             if (s.id in run.active) continue
             for (id in run.active.toList()) {
                 val other = ix.vertex(id)

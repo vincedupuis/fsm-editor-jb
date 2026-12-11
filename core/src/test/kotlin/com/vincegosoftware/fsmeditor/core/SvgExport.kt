@@ -111,7 +111,7 @@ text{font-family:-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;fill:#1f1f1
                     }
                 }
                 sb.append("<rect class=\"shape\" x=\"${f(x)}\" y=\"${f(y)}\" width=\"${f(w)}\" height=\"${f(h)}\" rx=\"10\"$st/>")
-                val title = Format.shown(v.name) + if (v.submachine.isNotEmpty()) " : " + session.machineLabel(v.submachine) else ""
+                val title = Labels.stateTitle(model, v, session::machineLabel)
                 val centered = regions.isEmpty() && lines.isEmpty()
                 val inv = Geometry.invariantInside(model, v)
                 val invText = if (inv) "[${v.invariant}]" else ""

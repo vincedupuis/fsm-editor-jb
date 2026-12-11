@@ -128,7 +128,7 @@ class PropertiesPanel(private val editor: EditorPanel) : EditorPanel.WidthTracki
             return
         }
         val v = if (ids.size == 1) s.index.vertex(ids[0]) else null
-        if (v != null) {
+        if (v != null && !v.isTop) {
             vertexProps(s, v)
             return
         }
@@ -314,8 +314,8 @@ class PropertiesPanel(private val editor: EditorPanel) : EditorPanel.WidthTracki
         return field(label, combo)
     }
 
-    private fun issuesFor(id: String): JComponent? {
-        val list = editor.issuesFor(id)
+    private fun issuesFor(vararg ids: String): JComponent? {
+        val list = ids.flatMap { editor.issuesFor(it) }
         if (list.isEmpty()) return null
         val panel = JPanel()
         panel.layout = BoxLayout(panel, BoxLayout.Y_AXIS)
@@ -493,23 +493,21 @@ class PropertiesPanel(private val editor: EditorPanel) : EditorPanel.WidthTracki
 
     // ---------------------------------------------------------------- machine
 
+    /** The properties of the state machine, shown when nothing or its top state is selected: its own, then its top state's. */
     private fun machineProps(s: DiagramSession) {
         val m = s.model
+        val top = m.top
         put(
             h3("State Machine"),
-            textField("Name", m.name, { m.name = it; commit() }, { s.nameCheck(m, it) }),
+            textField("Name", top.name, { top.name = it; commit() }, { s.nameCheck(top, it) }),
             // Chosen when the machine is created.
             field("Kind", muted(if (m.kind == MachineKind.Protocol) "Protocol state machine" else "Behavioral state machine")),
             textField("Context", m.context, { m.context = it; commit() }, Expressions::checkName, "e.g. DoorController"),
-        )
-        // The machine's region, when it has one: it can be named (several are named in the file only).
-        if (m.regions.size == 1) {
-            put(textField("Region", Format.shown(m.regions[0].name), { m.regions[0].name = it; commit() }, { s.nameCheck(m.regions[0], it) }, "no name"))
-        }
-        put(
             textField("Documentation", m.documentation, { m.documentation = it; commit() }, multiline = true, rows = 4),
         )
-        issuesFor("")?.let { put(it) }
+        colorFields(s, top, "the state machine")
+        stateProps(s, top)
+        issuesFor("", top.id)?.let { put(it) }
         put(h4("Tips"))
         val tips = listOf(
             "Double-click" to "empty canvas to add a state; a name or label to edit it.",
@@ -552,22 +550,19 @@ class PropertiesPanel(private val editor: EditorPanel) : EditorPanel.WidthTracki
             VertexType.Comment -> {
                 put(textField("Text", v.text, { v.text = it; commit() }, multiline = true, rows = 5))
                 put(h4("Annotated elements"))
-                val anchors = v.anchors.mapNotNull { a ->
-                    ix.vertex(a) ?: ix.transition(a) ?: (if (a == DiagramSession.MACHINE_ANCHOR) s.model else s.allRegions().firstOrNull { it.id == a })
-                }
+                val anchors = v.anchors.mapNotNull { a -> ix.vertex(a) ?: ix.transition(a) ?: s.allRegions().firstOrNull { it.id == a } }
                 if (anchors.isEmpty()) put(muted("Drag the ⊕ handle onto an element to attach this comment."))
                 for (a in anchors) {
                     val id = when (a) {
                         is Vertex -> a.id
                         is Transition -> a.id
-                        is Region -> a.id
-                        else -> DiagramSession.MACHINE_ANCHOR
+                        else -> (a as Region).id
                     }
                     val text = when (a) {
                         is Transition -> "Transition ${Labels.transitionLabel(s.model, a)}"
                         is Region -> "Region ${Format.shown(a.name).ifEmpty { "(unnamed)" }}"
-                        is Vertex -> Format.shown(a.name).ifEmpty { a.type.title }
-                        else -> "The state machine"
+                        is Vertex -> if (a.isTop) "The state machine" else Format.shown(a.name).ifEmpty { a.type.title }
+                        else -> ""
                     }
                     put(row(JBLabel(text), iconButton("Detach") {
                         v.anchors.remove(id)
@@ -580,7 +575,15 @@ class PropertiesPanel(private val editor: EditorPanel) : EditorPanel.WidthTracki
                 put(textField("Name", Format.shown(v.name), { v.name = it; commit() }, { s.nameCheck(v, it) }, if (Format.isGenerated(v.name)) "none shown (a generated name)" else null))
             }
         }
-        val what = if (v.type == VertexType.Comment) "the comment" else Format.shown(v.name).ifEmpty { "the element" }
+        colorFields(s, v, if (v.type == VertexType.Comment) "the comment" else Format.shown(v.name).ifEmpty { "the element" })
+
+        if (v.type == VertexType.State) stateProps(s, v)
+
+        issuesFor(v.id)?.let { put(it) }
+    }
+
+    /** The color of vertex [v], described as [what]. */
+    private fun colorFields(s: DiagramSession, v: Vertex, what: String) {
         if (v.type == VertexType.State && v.regions.isNotEmpty()) {
             // A composite state has a color for its header and one for its regions.
             put(colorField(v.color, { s.setColor(v, null, it); editor.renderProps() }, what, "Title color"))
@@ -589,12 +592,9 @@ class PropertiesPanel(private val editor: EditorPanel) : EditorPanel.WidthTracki
             // Initial and history pseudostates take their transition's color.
             put(colorField(v.color, { s.setColor(v, null, it); editor.renderProps() }, what))
         }
-
-        if (v.type == VertexType.State) stateProps(s, v)
-
-        issuesFor(v.id)?.let { put(it) }
     }
 
+    /** The properties of state [v]: its behaviors, submachine (none for the top state), regions and internal transitions. */
     private fun stateProps(s: DiagramSession, v: Vertex) {
         fun set(assign: (String) -> Unit): (String) -> Unit = {
             assign(it)
@@ -626,28 +626,9 @@ class PropertiesPanel(private val editor: EditorPanel) : EditorPanel.WidthTracki
             ),
         )
 
-        put(h4("Submachine"))
-        val current = v.submachine
-        // Only what the file can hold: a state with regions or its own entry and exit points isn't offered a submachine,
-        // and a submachine state with connection point references isn't offered none.
-        val canBeSub = s.canBeSubmachine(v)
-        val canBePlain = s.canBePlain(v)
-        val options = mutableListOf<Pair<String, String>>()
-        if (current.isEmpty() || canBePlain) options.add("" to "(none: not a submachine state)")
-        if (current.isNotEmpty() || canBeSub) options.addAll(s.machines.map { it.href to "${it.name} (${it.file})" })
-        if (current.isNotEmpty() && s.machines.none { it.href == current }) options.add(current to "${s.machineLabel(current)} (not found)")
-        put(selectField("Referenced state machine", current, options) {
-            s.setSubmachine(v, it)
-            editor.renderProps()
-        })
-        if (s.machines.isEmpty() && current.isEmpty()) put(muted("No other state machine (.fsm) was found in the project."))
-        if (current.isEmpty() && !canBeSub && s.machines.isNotEmpty()) put(muted("Remove its regions and its entry and exit points to make it a submachine state."))
-        if (current.isNotEmpty() && !canBePlain) put(muted("Remove its connection point references to make it a plain state."))
-        if (v.submachine.isNotEmpty()) {
-            val href = v.submachine
-            put(button("Open ${s.machineLabel(href)}", { editor.openSubmachine(href) }))
-            submachineRefsSection(s, v)
-        } else {
+        if (!v.isTop) submachineProps(s, v)
+
+        if (v.submachine.isEmpty()) {
             put(h4(if (v.regions.size > 1) "Orthogonal regions" else "Regions"))
             for ((i, region) in v.regions.withIndex()) {
                 val tb = input(Format.shown(region.name), placeholder = if (v.regions.size > 1) "Region ${i + 1}" else "no name")
@@ -665,7 +646,9 @@ class PropertiesPanel(private val editor: EditorPanel) : EditorPanel.WidthTracki
                     committed = tb.text
                     commit()
                 }
-                put(row(tb, iconButton("Remove region and its contents") {
+                // The top state keeps a region: it is always composite.
+                if (v.isTop && v.regions.size == 1) put(row(tb))
+                else put(row(tb, iconButton("Remove region and its contents") {
                     s.removeRegion(v, region.id)
                     editor.renderProps()
                 }))
@@ -718,6 +701,32 @@ class PropertiesPanel(private val editor: EditorPanel) : EditorPanel.WidthTracki
         }))
     }
 
+    /** The submachine of state [v], and its connection point references. */
+    private fun submachineProps(s: DiagramSession, v: Vertex) {
+        put(h4("Submachine"))
+        val current = v.submachine
+        // Only what the file can hold: a state with regions or its own entry and exit points isn't offered a submachine,
+        // and a submachine state with connection point references isn't offered none.
+        val canBeSub = s.canBeSubmachine(v)
+        val canBePlain = s.canBePlain(v)
+        val options = mutableListOf<Pair<String, String>>()
+        if (current.isEmpty() || canBePlain) options.add("" to "(none: not a submachine state)")
+        if (current.isNotEmpty() || canBeSub) options.addAll(s.machines.map { it.href to "${it.name} (${it.file})" })
+        if (current.isNotEmpty() && s.machines.none { it.href == current }) options.add(current to "${s.machineLabel(current)} (not found)")
+        put(selectField("Referenced state machine", current, options) {
+            s.setSubmachine(v, it)
+            editor.renderProps()
+        })
+        if (s.machines.isEmpty() && current.isEmpty()) put(muted("No other state machine (.fsm) was found in the project."))
+        if (current.isEmpty() && !canBeSub && s.machines.isNotEmpty()) put(muted("Remove its regions and its entry and exit points to make it a submachine state."))
+        if (current.isNotEmpty() && !canBePlain) put(muted("Remove its connection point references to make it a plain state."))
+        if (v.submachine.isNotEmpty()) {
+            val href = v.submachine
+            put(button("Open ${s.machineLabel(href)}", { editor.openSubmachine(href) }))
+            submachineRefsSection(s, v)
+        }
+    }
+
     private fun kindText(k: PointKind) = if (k == PointKind.Exit) "exit" else "entry"
 
     private fun refProps(s: DiagramSession, v: Vertex) {
@@ -742,7 +751,7 @@ class PropertiesPanel(private val editor: EditorPanel) : EditorPanel.WidthTracki
                 href.isEmpty() -> ""
                 info == null -> "Looking up the submachine…"
                 !info.found -> "$machine was not found, so its points cannot be listed."
-                else -> "$machine has no entry or exit points at its top level."
+                else -> "$machine has no entry or exit points."
             }
             if (why.isNotEmpty()) put(muted(why))
             put(
@@ -769,7 +778,7 @@ class PropertiesPanel(private val editor: EditorPanel) : EditorPanel.WidthTracki
         }
         put(muted("From ${info.file}"))
         if (info.points.isEmpty()) {
-            put(muted("${s.machineLabel(v.submachine)} has no entry or exit points. Add them in that machine by placing entry/exit points on empty canvas."))
+            put(muted("${s.machineLabel(v.submachine)} has no entry or exit points. Add them in that machine, on the border of its top state."))
             return
         }
         val refs = s.refsOf(v)

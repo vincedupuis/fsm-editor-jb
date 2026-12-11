@@ -43,6 +43,13 @@ object Labels {
     /** The diagram's title: the machine's name, followed by the keyword «protocol» for a protocol state machine (UML 14.4.4.1). */
     fun title(m: FsmModel): String = m.name.ifEmpty { "State machine" } + (if (m.kind == MachineKind.Protocol) " «protocol»" else "")
 
+    /** The title of state [v]: its name, followed by its submachine's, or, for the top state, by the keyword of a protocol state machine. */
+    fun stateTitle(m: FsmModel, v: Vertex, machineLabel: (String) -> String): String = Format.shown(v.name) + when {
+        v.submachine.isNotEmpty() -> " : " + machineLabel(v.submachine)
+        v.isTop && m.kind == MachineKind.Protocol -> " «protocol»"
+        else -> ""
+    }
+
     /** May transitions leaving [source] use the [else] guard? They are branches: of a choice, a junction, an exit point or an exit reference. */
     fun allowsElse(source: Vertex?): Boolean =
         source != null && (

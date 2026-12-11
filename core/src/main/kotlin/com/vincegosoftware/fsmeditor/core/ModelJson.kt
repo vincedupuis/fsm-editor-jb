@@ -7,25 +7,19 @@ package com.vincegosoftware.fsmeditor.core
  */
 object ModelJson {
     fun write(m: FsmModel): String =
-        ClipboardJson.JsonObjectWriter().num("version", 1.0).str("name", m.name)
+        ClipboardJson.JsonObjectWriter().num("version", 1.0)
             .str("kind", if (m.kind == MachineKind.Protocol) "protocol" else "behavioral").str("context", m.context).str("documentation", m.documentation)
-            .raw("regions", "[" + m.regions.joinToString(",", transform = ::writeRegion) + "]")
             .raw("vertices", "[" + m.vertices.joinToString(",", transform = ClipboardJson::writeVertex) + "]")
             .raw("transitions", "[" + m.transitions.joinToString(",", transform = ClipboardJson::writeTransition) + "]")
             .toString()
-
-    private fun writeRegion(r: Region): String =
-        ClipboardJson.JsonObjectWriter().str("id", r.id).str("name", r.name).also { w -> r.size?.let { w.num("size", it) } }.toString()
 
     /** A model from its parsed JSON ([PlainJson.parse]). */
     fun read(json: Any?): FsmModel {
         val o = json as? Map<*, *> ?: emptyMap<String, Any?>()
         val m = FsmModel()
-        m.name = str(o, "name")
         m.kind = if (str(o, "kind") == "protocol") MachineKind.Protocol else MachineKind.Behavioral
         m.context = str(o, "context")
         m.documentation = str(o, "documentation")
-        m.regions = objects(o, "regions").mapTo(mutableListOf(), ::readRegion)
         m.vertices = objects(o, "vertices").mapTo(mutableListOf(), ::readVertex)
         m.transitions = objects(o, "transitions").mapTo(mutableListOf(), ::readTransition)
         return m

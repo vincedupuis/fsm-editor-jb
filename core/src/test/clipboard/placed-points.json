@@ -5,6 +5,28 @@
     "fsmClipboard": 1,
     "vertices": [
       {
+        "id": "Points.start",
+        "type": "entryPoint",
+        "name": "start",
+        "parent": "Points",
+        "x": 570,
+        "y": -12,
+        "w": 16,
+        "h": 16,
+        "regions": []
+      },
+      {
+        "id": "Points.stop",
+        "type": "exitPoint",
+        "name": "stop",
+        "parent": "Points",
+        "x": 626,
+        "y": 40,
+        "w": 16,
+        "h": 16,
+        "regions": []
+      },
+      {
         "id": "Points.initial",
         "type": "initial",
         "name": "",
@@ -96,31 +118,18 @@
         "w": 140,
         "h": 60,
         "regions": []
-      },
-      {
-        "id": "Points.start",
-        "type": "entryPoint",
-        "name": "start",
-        "parent": "Points.",
-        "x": 570,
-        "y": 40,
-        "w": 16,
-        "h": 16,
-        "regions": []
-      },
-      {
-        "id": "Points.stop",
-        "type": "exitPoint",
-        "name": "stop",
-        "parent": "Points.",
-        "x": 626,
-        "y": 40,
-        "w": 16,
-        "h": 16,
-        "regions": []
       }
     ],
     "transitions": [
+      {
+        "id": "Points.stop#1",
+        "source": "Points.stop",
+        "target": "Simple",
+        "kind": "external",
+        "triggers": [],
+        "guard": "",
+        "action": ""
+      },
       {
         "id": "Points.initial#1",
         "source": "Points.initial",
@@ -187,15 +196,6 @@
         "triggers": [
           "leave"
         ],
-        "guard": "",
-        "action": ""
-      },
-      {
-        "id": "Points.stop#1",
-        "source": "Points.stop",
-        "target": "Simple",
-        "kind": "external",
-        "triggers": [],
         "guard": "",
         "action": ""
       }

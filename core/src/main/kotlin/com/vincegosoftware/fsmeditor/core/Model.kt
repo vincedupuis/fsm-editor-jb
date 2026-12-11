@@ -8,13 +8,14 @@ package com.vincegosoftware.fsmeditor.core
  * elements it creates.
  *
  * The hierarchy is flat: every vertex points to its owner through
- * Vertex.parent, which is either a region id (root region of the machine or a
- * region of a composite state) or, for connection points, the id of the owning
- * state.
+ * Vertex.parent, which is either the id of a region of a composite state or,
+ * for connection points, the id of the owning state.
  *
- * Entry/exit points whose parent is a top-level region are connection points
- * of the state machine itself; a submachine state that references this machine
- * exposes them through ConnectionPointRef vertices placed on its border.
+ * One vertex has no parent (""): the machine's top state (FsmModel.top), a
+ * composite state that holds everything else. Its name is the machine's, and
+ * its entry and exit points are the machine's; a submachine state that
+ * references this machine exposes them through ConnectionPointRef vertices
+ * placed on its border.
  */
 
 enum class VertexType {
@@ -217,6 +218,9 @@ class Vertex(
      */
     var group: String = ""
 
+    /** Is it the machine's top state? */
+    val isTop: Boolean get() = parent.isEmpty()
+
     val centerX: Double get() = x + w / 2
     val centerY: Double get() = y + h / 2
     val center: PointD get() = PointD(x + w / 2, y + h / 2)
@@ -282,22 +286,29 @@ class Transition(
 class FsmModel {
     /** xmi:id of the state machine, used by other files to reference it. */
     var id: String = "sm"
-    var name: String = ""
     var kind: MachineKind = MachineKind.Behavioral
     /** The name of the classifier the machine belongs to. */
     var context: String = ""
     var documentation: String = ""
-    var regions: MutableList<Region> = mutableListOf()
+    /** The machine's top state among them ([top]). */
     var vertices: MutableList<Vertex> = mutableListOf()
     var transitions: MutableList<Transition> = mutableListOf()
 
+    /** The machine's top state: the vertex without a parent. */
+    val top: Vertex get() = vertices.first { it.isTop }
+
+    /** The machine's name: its top state's. */
+    var name: String
+        get() = top.name
+        set(value) {
+            top.name = value
+        }
+
     fun copy(): FsmModel {
         val m = FsmModel()
-        m.name = name
         m.kind = kind
         m.context = context
         m.documentation = documentation
-        m.regions = regions.mapTo(mutableListOf()) { it.copy() }
         m.vertices = vertices.mapTo(mutableListOf()) { it.copy() }
         m.transitions = transitions.mapTo(mutableListOf()) { it.copy() }
         return m
@@ -305,7 +316,6 @@ class FsmModel {
 
     /** Fills in defaults so partially specified models are safe to use. */
     fun normalize(): FsmModel {
-        if (regions.isEmpty()) regions.add(Region("r_root"))
         normalizeGroups()
         val types = vertices.associate { it.id to it.type }
         val composite = vertices.filter { it.regions.isNotEmpty() }.map { it.id }.toSet()
@@ -325,8 +335,8 @@ class FsmModel {
 
     /**
      * Keeps the groups the diagram can show. A group is the vertices sharing a [Vertex.group] id: those on a state's
-     * border leave it, and so do those outside the region of its first member (in file order). A group left with
-     * fewer than two members is dissolved.
+     * border, and the top state, leave it, and so do those outside the region of its first member (in file order). A
+     * group left with fewer than two members is dissolved.
      */
     fun normalizeGroups() {
         val ids = vertices.map { it.id }.toSet()
@@ -335,7 +345,7 @@ class FsmModel {
         for (v in vertices) {
             val border = v.type == VertexType.ConnectionPointRef ||
                 ((v.type == VertexType.EntryPoint || v.type == VertexType.ExitPoint) && v.parent in ids)
-            if (v.group.isEmpty() || border) {
+            if (v.group.isEmpty() || v.isTop || border) {
                 v.group = ""
                 continue
             }
@@ -350,28 +360,27 @@ class FsmModel {
         for (v in vertices) if (v.group.isNotEmpty() && counts.getValue(v.group) < 2) v.group = ""
     }
 
-    /** Whether the machine can be started by default: an initial pseudostate in every top-level region that holds states. */
-    fun hasDefaultEntry(): Boolean = regions.all { r ->
+    /** Whether the machine can be started by default: an initial pseudostate in every region of its top state that holds states. */
+    fun hasDefaultEntry(): Boolean = top.regions.all { r ->
         vertices.any { it.parent == r.id && it.type == VertexType.Initial } ||
             vertices.none { it.parent == r.id && (it.type == VertexType.State || it.type == VertexType.Final) }
     }
 
-    /** Entry/exit points owned by the state machine itself (placed in a top-level region), by name: the machines using it refer to them by name. */
+    /** The machine's own entry and exit points, its top state's, by name: the machines using it refer to them by name. */
     fun machineConnectionPoints(): List<ConnectionPointInfo> {
-        val top = regions.map { it.id }.toSet()
+        val top = top.id
         return vertices
-            .filter { (it.type == VertexType.EntryPoint || it.type == VertexType.ExitPoint) && it.parent in top }
+            .filter { (it.type == VertexType.EntryPoint || it.type == VertexType.ExitPoint) && it.parent == top }
             .map { ConnectionPointInfo(it.name, it.name, if (it.type == VertexType.EntryPoint) PointKind.Entry else PointKind.Exit) }
     }
 
     companion object {
         fun createDefault(name: String = "StateMachine", kind: MachineKind = MachineKind.Behavioral): FsmModel {
             val m = FsmModel()
-            m.name = name
             m.kind = kind
-            m.regions.add(Region("r_root"))
-            m.vertices.add(Vertex("v_init", VertexType.Initial, "", "r_root", 60.0, 80.0, 20.0, 20.0))
-            m.vertices.add(Vertex("v_idle", VertexType.State, if (name == "Idle") "Idle1" else "Idle", "r_root", 160.0, 60.0, 140.0, 60.0))
+            m.vertices.add(Vertex("top", VertexType.State, name, "", 0.0, 0.0, 600.0, 360.0).apply { regions.add(Region("r_root")) })
+            m.vertices.add(Vertex("v_init", VertexType.Initial, "", "r_root", 60.0, 100.0, 20.0, 20.0))
+            m.vertices.add(Vertex("v_idle", VertexType.State, if (name == "Idle") "Idle1" else "Idle", "r_root", 160.0, 80.0, 140.0, 60.0))
             m.transitions.add(Transition("t_init", "v_init", "v_idle"))
             return m
         }
@@ -410,7 +419,7 @@ class SubmachineInfo(
 
 /** What entering a machine leads to at once, through completion transitions alone, without waiting for an event. */
 data class AtOnce(
-    /** It may finish: every top-level region reaches a final state. */
+    /** It may finish: every region of its top state reaches a final state. */
     val finishes: Boolean = false,
     /** The names of its exit points it may leave through. */
     val exits: List<String> = emptyList(),
@@ -426,11 +435,10 @@ data class MachineAtOnce(
 class ModelIndex(val model: FsmModel) {
     val vertices = HashMap<String, Vertex>()
     val transitions = HashMap<String, Transition>()
-    /** Owner state of each region; null for top-level regions. */
-    val regionOwner = HashMap<String, Vertex?>()
+    /** Owner state of each region. */
+    val regionOwner = HashMap<String, Vertex>()
 
     init {
-        for (r in model.regions) regionOwner[r.id] = null
         for (v in model.vertices) {
             vertices[v.id] = v
             for (r in v.regions) regionOwner[r.id] = v
@@ -443,8 +451,6 @@ class ModelIndex(val model: FsmModel) {
     fun transition(id: String?): Transition? = if (id == null) null else transitions[id]
 
     fun isRegion(id: String?): Boolean = id != null && regionOwner.containsKey(id)
-
-    fun isTopRegion(id: String?): Boolean = model.regions.any { it.id == id }
 
     /** Vertices drawn on the border of a state (entry/exit points of a state and connection point references). */
     fun isBorderVertex(v: Vertex): Boolean =

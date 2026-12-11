@@ -446,7 +446,7 @@ class DiagramCanvas(private val editor: EditorPanel) : JComponent(), UiDataProvi
                 } else {
                     outline(box)
                 }
-                val title = Format.shown(v.name) + if (v.submachine.isNotEmpty()) " : " + s.machineLabel(v.submachine) else ""
+                val title = Labels.stateTitle(s.model, v, s::machineLabel)
                 val centered = regions.isEmpty() && lines.isEmpty()
                 val stereo = v.stereotype.isNotEmpty()
                 var ty = y + 16
@@ -865,27 +865,30 @@ class DiagramCanvas(private val editor: EditorPanel) : JComponent(), UiDataProvi
         val hit = itemAt(s, p, true)
         if (source.type == VertexType.Comment) {
             // A comment's connection: an element or a transition, the region of a composite state around it, or the
-            // state machine on empty canvas.
+            // state machine (its top state, with one region) on empty canvas.
             val v = if (hit.kind == HitKind.Vertex) s.index.vertex(hit.id) else null
-            if (v != null && v.type == VertexType.State && v.regions.isNotEmpty() && inRegionArea(s, v, p)) {
+            if (v != null && v.type == VertexType.State && v.regions.size > (if (v.isTop) 1 else 0) && inRegionArea(s, v, p)) {
                 return Geo.regionRects(s.model, v).firstOrNull { it.rect.contains(p) }?.id ?: hit.id
             }
             if (hit.kind == HitKind.Vertex || hit.kind == HitKind.Transition || hit.kind == HitKind.Label) return hit.id
-            return DiagramSession.MACHINE_ANCHOR
+            return s.model.top.id
         }
-        if (hit.kind == HitKind.Vertex) return hit.id
-        return null
+        return if (hit.kind == HitKind.Vertex) endAt(s, hit.id, p) else null
     }
+
+    /** The element [id] under [p], for a transition's end: none in the top state's regions, which are the empty canvas. */
+    private fun endAt(s: DiagramSession, id: String?, p: PointD): String? =
+        id?.takeUnless { s.index.vertex(it)?.let { v -> v.isTop && inRegionArea(s, v, p) } == true }
 
     /** The topmost state or pseudostate at [p], through transitions and comments. */
     private fun reconnectTargetAt(s: DiagramSession, p: PointD): String? =
-        Geo.drawingOrder(s.index).lastOrNull { it.type != VertexType.Comment && contains(it, p) }?.id
+        endAt(s, Geo.drawingOrder(s.index).lastOrNull { it.type != VertexType.Comment && contains(it, p) }?.id, p)
 
     // ---------------------------------------------------------------- mouse
 
     /**
-     * The menu of a right-click on an element or on empty canvas. A right-click
-     * on an element selects it unless it is already selected.
+     * The menu of a right-click on an element or on empty canvas, as the top state
+     * is. A right-click on an element selects it unless it is already selected.
      */
     private fun showContextMenu(s: DiagramSession, p: PointD, at: Point) {
         if (tool != null) return
@@ -895,7 +898,7 @@ class DiagramCanvas(private val editor: EditorPanel) : JComponent(), UiDataProvi
             HitKind.Vertex, HitKind.Transition, HitKind.Label, HitKind.Waypoint, HitKind.End -> hit.id
             HitKind.Handle -> if (s.selection.size == 1) s.selection.first() else null
             HitKind.Empty -> null
-        }
+        }?.takeUnless { s.index.vertex(it)?.isTop == true }
         if (id != null && id !in s.selection) {
             s.selection = linkedSetOf(id)
             editor.renderProps()
@@ -1119,7 +1122,7 @@ class DiagramCanvas(private val editor: EditorPanel) : JComponent(), UiDataProvi
             if (armed != null) {
                 val def = Tools.byId(armed)
                 if (armed == "transition") {
-                    if (hit.kind == HitKind.Vertex) {
+                    if (hit.kind == HitKind.Vertex && endAt(s, hit.id, p) != null) {
                         val v = s.index.vertex(hit.id)!!
                         if (s.canStartFrom(v)) startConnect(v, p)
                     } else {
@@ -1293,6 +1296,7 @@ class DiagramCanvas(private val editor: EditorPanel) : JComponent(), UiDataProvi
                     val r = RectD.fromPoints(d.start, p)
                     val next = LinkedHashSet<String>(if (d.additive) d.base else emptySet())
                     for (v in s.model.vertices) {
+                        if (v.isTop) continue
                         if (v.x >= r.x && v.y >= r.y && v.x + v.w <= r.x + r.w && v.y + v.h <= r.y + r.h) next.add(v.id)
                     }
                     for (t in s.model.transitions) {

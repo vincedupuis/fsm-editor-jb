@@ -4,17 +4,19 @@ import java.io.File
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
-/** Builds an [FsmModel] in code (ModelBuilder of the VS Code edition's test/unit/harness.ts). */
+/** Builds an [FsmModel] in code, its top state with one region, `r_root` (ModelBuilder of the VS Code edition's test/unit/harness.ts). */
 internal class TestBuilder(name: String, kind: MachineKind = MachineKind.Behavioral) {
     val model = FsmModel().apply {
-        this.name = name
         this.kind = kind
-        regions.add(Region("r_root"))
+        vertices.add(Vertex("top", VertexType.State, name, "", 0.0, 0.0, 10.0, 10.0).apply { regions.add(Region("r_root")) })
     }
     private var n = 0
 
+    /** A vertex; an entry or exit point in a region of the top state is on its border, the machine's own. */
     fun vertex(type: VertexType, parent: String = "r_root", id: String? = null, extra: (Vertex) -> Unit = {}): String {
-        val v = Vertex(id ?: "v${++n}", type, "", parent, 0.0, 0.0, 10.0, 10.0)
+        val point = type == VertexType.EntryPoint || type == VertexType.ExitPoint
+        val owner = if (point && model.top.regions.any { it.id == parent }) model.top.id else parent
+        val v = Vertex(id ?: "v${++n}", type, "", owner, 0.0, 0.0, 10.0, 10.0)
         extra(v)
         model.vertices.add(v)
         return v.id

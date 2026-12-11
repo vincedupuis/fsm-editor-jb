@@ -25,6 +25,8 @@ class ExtractResult(
  *   references with the same ids take their place on its border. A composite state with several regions moves whole,
  *   as above, since the new machine has one region.
  *
+ * The new machine's top state holds what moved, with the machine's points on its border.
+ *
  * A transition crossing the boundary is split at a connection point, keeping its trigger, guard and action on its
  * source's side: an incoming one goes to an entry point reference on the submachine state, then from the new
  * machine's entry point to its target; an outgoing one goes to an exit point of the new machine, then from the exit
@@ -80,6 +82,7 @@ object Extraction {
         val roots = extractedRoots(m, selected)
         fun label(v: Vertex?) = if (v != null && v.name.isNotEmpty()) "'${v.name}'" else "the ${v?.type?.key ?: "element"}"
 
+        if (roots.any { it.isTop }) throw ExtractException("The machine's top state can't be extracted: it is the state machine.")
         if (roots.none { it.type != VertexType.Comment }) throw ExtractException("Select the states and pseudostates to extract.")
         val border = roots.firstOrNull { ix.isBorderVertex(it) }
         if (border != null) throw ExtractException("Points on a state's border can't be extracted without their state (${label(border)}).")
@@ -122,7 +125,6 @@ object Extraction {
         val parentIds = HashSet<String>()
         m.vertices.forEach { parentIds.add(it.id) }
         m.transitions.forEach { parentIds.add(it.id) }
-        m.regions.forEach { parentIds.add(it.id) }
         m.vertices.forEach { v -> v.regions.forEach { parentIds.add(it.id) } }
         val machineIds = HashSet<String>()
         for (v in m.vertices) {
@@ -160,13 +162,16 @@ object Extraction {
             state.submachine = href
         }
 
-        // Layout of the new machine: its contents from (120, 60), entry points on the left, exit points on the right.
+        // The new machine's top state, sized below.
+        val top = Vertex(fresh(machineIds, "v"), VertexType.State, name).apply { regions = mutableListOf(region) }
+
+        // Layout of the new machine: its contents from (120, 60), entry points on the left border, exit points on the right.
         val content = m.vertices.filter { isIn(it.id) && it.id !in ownPoints }
         val contentBox = if (content.isNotEmpty()) unionBox(content) else RectD(0.0, 0.0, 0.0, 0.0)
         val dx = 120 - contentBox.x
         val dy = 60 - contentBox.y
 
-        val machineVertices = mutableListOf<Vertex>()
+        val machineVertices = mutableListOf(top)
         val machineTransitions = mutableListOf<Transition>()
         val parentVertices = mutableListOf<Vertex>()
         val parentTransitions = mutableListOf<Transition>()
@@ -217,7 +222,7 @@ object Extraction {
             r.color = p.color
             parentVertices.add(r)
             val point = p.copy()
-            point.parent = region.id
+            point.parent = top.id
             point.name = pointName(p.name.ifEmpty { if (kind == PointKind.Entry) "in" else "out" })
             point.group = ""
             (if (kind == PointKind.Entry) entries else exits).add(point)
@@ -255,7 +260,7 @@ object Extraction {
                     continue
                 }
                 val refId = entryRefFor.getOrPut(t.target) {
-                    val entry = newPoint(fresh(machineIds, "v"), VertexType.EntryPoint, pointName("to" + targetName(ix.vertex(t.target))), region.id)
+                    val entry = newPoint(fresh(machineIds, "v"), VertexType.EntryPoint, pointName("to" + targetName(ix.vertex(t.target))), top.id)
                     entries.add(entry)
                     // UML: a transition leaving an entry point is local.
                     machineTransitions.add(plain(fresh(machineIds, "t"), entry.id, t.target, TransitionKind.Local))
@@ -267,7 +272,7 @@ object Extraction {
                 parentTransitions.add(t)
             } else {
                 val exitId = exitFor.getOrPut(t.target) {
-                    val exit = newPoint(fresh(machineIds, "v"), VertexType.ExitPoint, pointName("to" + targetName(ix.vertex(t.target))), region.id)
+                    val exit = newPoint(fresh(machineIds, "v"), VertexType.ExitPoint, pointName("to" + targetName(ix.vertex(t.target))), top.id)
                     exits.add(exit)
                     val r = reference(fresh(parentIds, "v"), state.id, exit.id, PointKind.Exit)
                     exitRefs.add(r)
@@ -287,8 +292,10 @@ object Extraction {
             val v = machineVertices.firstOrNull { it.id == linked }
             return if (v != null) v.y + v.h / 2 else 60.0
         }
-        placeColumn(entries, 40.0, ::besideOf)
-        placeColumn(exits, contentRight + 60, ::besideOf)
+        top.w = contentRight + 120
+        placeColumn(entries, -POINT / 2, ::besideOf)
+        placeColumn(exits, top.w - POINT / 2, ::besideOf)
+        top.h = ((entries + exits).map { it.y + it.h + 20 } + (60 + contentBox.h + 40)).max()
         machineVertices.addAll(entries)
         machineVertices.addAll(exits)
 
@@ -327,9 +334,7 @@ object Extraction {
         m.vertices = parentVertices
         m.transitions = parentTransitions
         val machine = FsmModel()
-        machine.name = name
         machine.kind = m.kind
-        machine.regions = mutableListOf(region)
         machine.vertices = machineVertices
         machine.transitions = machineTransitions
         return ExtractResult(m.normalize(), machine.normalize(), state.id)
