@@ -90,9 +90,10 @@ Beyond the [text syntax](#text-syntax), the validator checks the following. Ever
 - ✕ The machine's context, when it has one, is a name. A protocol state machine has one.
 - ✕ Every element, region (of a state with several; a single region may have one, which follows the same rules) and point has a name, without spaces or `.` and with `*` only at its end; names are unique in the machine, and point names on their state, which they can't name `initial`, `history` or `deepHistory`. *(tool)* Every vertex is in a known region, or on the border of a state when it's a connection point.
 - ✕ A transition's target exists: a reference that names nothing is an error (the diagram draws the transition ending in a marker). A comment anchor that matches nothing is not a problem: its dashed line isn't drawn. A comment can be attached to an element, a transition, a region (its line goes to the region's area) or the machine (no line).
+- ✕ The machine has one region *(tool)*: several go in a composite state.
 - ✕ A region contains at most one initial pseudostate, one shallow history and one deep history.
 - ✕ History pseudostates are inside a composite state.
-- ✕ A region entered by default has an initial pseudostate when it contains states: the regions of a state targeted on its border, the other regions of a state entered in one of them (directly, or by a fork or an entry point that doesn't reach them), a history's region with nothing to restore and no default transition, the regions of a state a history restores, and the machine's top-level regions (when it has no entry points of its own, or those its entry points don't reach).
+- ✕ A region entered by default has an initial pseudostate when it contains states: the regions of a state targeted on its border, the other regions of a state entered in one of them (directly, or by a fork or an entry point that doesn't reach them), a history's region with nothing to restore and no default transition, the regions of a state a history restores, and the machine's region (when it has no entry points of its own, or those its entry points don't reach).
 - ✕ A submachine state entered by default (targeted on its border, or restored by a shallow history) uses a machine that has an initial pseudostate: one without is entered through its entry points only.
 - ✕ A submachine state cannot also own regions.
 
@@ -122,7 +123,7 @@ Beyond the [text syntax](#text-syntax), the validator checks the following. Ever
 **Transitions**
 - ✕ Source and target exist. Comments are not connected by transitions.
 - ✕ An internal transition starts and ends on the same state. A local transition goes from a composite state (or entry point) to a vertex it contains or to the state itself (its regions start again by default, without the state's exit and entry), not to one of its entry points.
-- ✕ A transition doesn't go from one orthogonal region of a state to another (nor between the machine's top-level regions).
+- ✕ A transition doesn't go from one orthogonal region of a state to another.
 - ✕ Time triggers are only on transitions leaving a state *(tool)*.
 - The editor offers triggers only on transitions leaving a state and not entering a join, and guards (preconditions, in a protocol state machine) only where they count: not on transitions leaving a fork or an entry point, or entering a join. It draws no transition these rules refuse.
 - ✕ A state doesn't have two transitions on the same trigger without guards (preconditions, in a protocol state machine), nor several completion transitions without guards: which one fires would be arbitrary.
@@ -137,7 +138,7 @@ Beyond the [text syntax](#text-syntax), the validator checks the following. Ever
 - The editor doesn't offer what a protocol state machine can't have: history pseudostates, entry/exit/do behaviors, guards and actions. A machine's kind is chosen when it is created; the `type` of its model file changes it, and then what the other kind can't have is reported.
 
 **Reachability** *(tool)*
-- ✕ Every state can be entered, starting from the initial pseudostates of the top-level regions and the machine's own entry points.
+- ✕ Every state can be entered, starting from the initial pseudostate of the machine's region and the machine's own entry points.
 
 **Layout** *(tool, diagram editor only)*
 - ⚠ Elements don't overlap, except a state and what it contains. Comments, transitions and labels don't count, nor a point on its own state's border. The diagram editor shows this warning; the Problems view and code generation don't.
