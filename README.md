@@ -8,7 +8,7 @@ This is the JetBrains edition of [FSM Editor for VS Code](https://github.com/vin
 
 ## Code generation
 
-*Generate Code...* turns a machine into source code with a [Jinja](https://jinja.palletsprojects.com/) template, running `fsm`, the command-line generator of FSM Editor ([fsm-cli](https://github.com/vincedupuis/fsm-cli)), which the plugin bundles. One template can write several files per machine. Two templates are bundled, TypeScript (`ts`) and C++17 for [Boost.SML](https://github.com/boost-ext/sml) (`sml`), and any `*.jinja` template of your project can be used. The same generator runs from a terminal or a build:
+*Generate Code...* turns a machine into source code with a [Jinja](https://jinja.palletsprojects.com/) template. The code generator is [fsm-cli](https://github.com/vincedupuis/fsm-cli), which the plugin runs. One template can write several files per machine. Two templates are bundled, TypeScript (`ts`) and C++17 for [Boost.SML](https://github.com/boost-ext/sml) (`sml`), and any `*.jinja` template of your project can be used. fsm-cli is also the `fsm` command-line tool, a single executable for Windows, macOS and Linux, for builds and CI:
 
 ```sh
 fsm write "models/**/*.fsm" --template ts --out src/generated
@@ -114,7 +114,7 @@ Files of earlier versions (XMI 2.5.1 with UML DI) still open, unchanged, their T
 
 ## Development
 
-Requirements: JDK 17 or later to run Gradle (a JDK 21 toolchain is downloaded when missing); [Rust](https://rustup.rs/) to build `fsm` from a clone of fsm-cli, or else archives from the [fsm-cli releases](https://github.com/vincedupuis/fsm-cli/releases).
+Requirements: JDK 17 or later to run Gradle (a JDK 21 toolchain is downloaded when missing); [Rust](https://rustup.rs/) to build fsm-editor-common's sidecar from clones of [fsm-editor-common](https://github.com/vincedupuis/fsm-editor-common) and [fsm-cli](https://github.com/vincedupuis/fsm-cli), or else the archives of an [fsm-editor-common release](https://github.com/vincedupuis/fsm-editor-common/releases).
 
 ```sh
 ./gradlew :core:test         # the client of fsm-editor-common (its interface's cases), editing, extraction and trace tests
