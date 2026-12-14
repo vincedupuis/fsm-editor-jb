@@ -43,7 +43,8 @@ jobs:
             cd "$RUNNER_TEMP/common"
             for archive in *; do
               case "$archive" in
-                *.zip) unzip -q "$archive" ;;
+                # Windows runners have no unzip (since image 20261207): 7-Zip there.
+                *.zip) if [ "$RUNNER_OS" = Windows ]; then 7z x -y -bso0 "$archive"; else unzip -q "$archive"; fi ;;
                 *.tar.gz) tar xzf "$archive" ;;
               esac
             done
